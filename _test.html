@@ -3,7 +3,7 @@
 <script>
 // Clicks through the game in demo mode up to the scene named in ?s=, for headless screenshots.
 const q=new URLSearchParams(location.search), sc=q.get("s")||"title";
-const f=document.getElementById("f"); f.src="game/index.html?mock&lang="+(q.get("lang")||"zh")+"&delay=150";
+const f=document.getElementById("f"); const co=sc.startsWith("coach"); f.src="game/index.html?mock&lang="+(q.get("lang")||"zh")+"&delay=150&"+(co?"coach":"nocoach");
 const w=ms=>new Promise(r=>setTimeout(r,ms));
 f.onload=async()=>{const d=f.contentDocument, c=id=>d.getElementById(id).click();
   const pin=i=>d.querySelectorAll(".pin")[i].click(); const tix=i=>d.querySelectorAll("#tickets .t")[i].click();
@@ -13,7 +13,11 @@ f.onload=async()=>{const d=f.contentDocument, c=id=>d.getElementById(id).click()
   f.contentWindow.onerror=(m,s,l)=>{const p=document.createElement("pre");p.style.cssText="position:fixed;top:0;left:0;background:red;color:#fff;z-index:9;font-size:12px";p.textContent=m+" @"+l;document.body.appendChild(p)};
   await w(600); if(sc==="title")return;
   c("boardBtn"); await w(200); if(sc==="brief")return;
-  c("startBtn"); await w(200); if(sc==="map0")return;
+  c("startBtn"); await w(400); if(sc==="map0")return;
+  if(co){ const n=+sc.slice(-1), room=sc.startsWith("coachroom");
+    if(!room){ for(let i=1;i<n;i++){c("coachNext"); await w(350);} return; }
+    c("coachSkip"); await visit(0); await visit(1); await visit(4); await w(1200); c("toRoom"); await w(500);
+    for(let i=1;i<n;i++){c("coachNext"); await w(350);} return; }
   pin(1); await w(100); if(sc==="find")return; c("findOk"); await w(50); c("findOk"); await w(50);
   await visit(0); pin(4); await w(30); c("findOk"); await w(30); c("findOk"); await w(100); if(sc==="find2")return; c("findOk"); await w(900);
   if(sc==="map")return;

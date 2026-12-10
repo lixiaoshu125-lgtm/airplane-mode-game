@@ -201,6 +201,18 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--sign);outline-o
 .bitem img{width:46px;height:46px;border-radius:6px;object-fit:cover;flex:none}
 .bitem b{display:block;font-size:14.5px}.bitem span{font-size:12.5px;color:var(--dim)}
 .bitem em{margin-left:auto;flex:none;font-style:normal;font-size:11px;font-weight:700;color:var(--red);border:1.5px solid var(--red);padding:0 4px;border-radius:3px}
+/* First-play guide */
+#coach{position:absolute;inset:0;z-index:30;display:none}
+#coach.on{display:block}
+#coachHole{position:absolute;border-radius:12px;box-shadow:0 0 0 9999px rgba(8,10,24,.8),0 0 0 2.5px var(--sign),0 0 20px 5px rgba(255,181,71,.65);pointer-events:none}
+#coachTip{position:absolute;left:14px;right:14px;background:var(--paper);color:var(--pink);border-radius:14px;padding:14px 16px 12px;box-shadow:0 12px 40px rgba(0,0,0,.6)}
+#coachTip small{font:700 11px var(--ui);color:#B0562A;letter-spacing:.06em}
+#coachTip h3{font:800 18px/1.25 var(--ui);margin-top:2px}
+#coachTip p{font-size:14.5px;line-height:1.5;margin-top:6px;color:#3A4060}
+.coachrow{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+#coachSkip{color:#6A6F8E;font-size:13px;text-decoration:underline;text-underline-offset:3px;padding:8px 0}
+#coachNext{background:var(--pink);color:#fff;font-weight:800;padding:10px 20px;border-radius:9px}
+.helpbtn{width:28px;height:28px;border-radius:50%;font-weight:800;font-size:14px;color:var(--ink);background:rgba(18,22,46,.7);border:1px solid var(--bulk2);flex:none}
 /* Verdict */
 #verdict .box{position:absolute;left:0;right:0;bottom:0;padding:0 22px 26px;max-height:100%;overflow:auto}
 .v-title{font:900 40px/1 var(--ui);text-shadow:0 4px 20px rgba(0,0,0,.7)}
@@ -251,7 +263,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--sign);outline-o
     <span class="runtag" id="mapTag"><i></i><span></span></span>
     <div class="clock"><b>03:04</b><span data-t="toLand"></span></div>
     <div class="box">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px"><p class="maphint" id="mapHint" style="margin:0"></p><button class="backmap" id="boardMap" type="button" data-t="caseBoard" style="flex:none"></button></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px"><p class="maphint" id="mapHint" style="margin:0"></p><span style="display:flex;gap:6px;flex:none"><button class="backmap" id="boardMap" type="button" data-t="caseBoard"></button><button class="helpbtn" id="helpMap" type="button">?</button></span></div>
       <div class="slots" id="slots"></div>
       <button class="cta" id="toRoom" data-t="toRoom"></button>
     </div>
@@ -263,7 +275,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--sign);outline-o
     </div>
     <div class="hud">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-        <span style="display:flex;gap:6px"><button class="backmap" id="backMap" data-t="backMap"></button><button class="backmap" id="boardRoom" type="button" data-t="caseBoard"></button></span>
+        <span style="display:flex;gap:6px"><button class="backmap" id="backMap" data-t="backMap"></button><button class="backmap" id="boardRoom" type="button" data-t="caseBoard"></button><button class="helpbtn" id="helpRoom" type="button">?</button></span>
         <span class="runtag" id="roomTag"><i></i><span></span></span>
       </div>
       <div class="hudrow">
@@ -308,6 +320,10 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--sign);outline-o
   <div class="modal" id="find"><div class="card"><img id="findImg" alt=""><div class="tx"><p id="findText"></p>
     <div id="gains"></div>
     <button class="cta" id="findOk" style="margin-top:14px"></button></div></div></div>
+
+  <div id="coach" role="dialog" aria-modal="true"><div id="coachHole"></div>
+    <div id="coachTip"><small id="coachStep"></small><h3 id="coachTitle"></h3><p id="coachBody"></p>
+      <div class="coachrow"><button id="coachSkip" type="button"></button><button id="coachNext" type="button"></button></div></div></div>
 
   <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
     <form class="sheet-body" id="accuse">
@@ -432,6 +448,17 @@ const T = {
   }
 };
 Object.assign(T.zh,{
+  coachSkip:"跳过引导", coachNext:"下一步", coachDone:"知道了", coachStep:(i,n,w)=>`新手引导 · ${w} ${i} / ${n}`, coachMap:"机舱", coachRoom:"审讯",
+  coach:{
+    pin:["点发光的位置去搜","后厨、空乘、行李架、邻座、Lena，一共 5 处。每处能问出证据或线索。"],
+    slots:["证据会放在这里","一共 4 个证据。找到的会亮起来，之后可以拿去给嫌疑人看。"],
+    board:["案情板帮你理思路","里面有时间线、线索和证据，没查到的地方是问号。"],
+    sus:["准备好就去审 14C","不用找齐也能去，审到一半还可以回机舱接着搜。"],
+    meter:["盯住他的紧张度","数字和表情会跟着他的回答变。越高，离说实话越近。"],
+    tix:["把证据放到他的小桌板上","点一张证据，让他当面解释。对上了，紧张度会猛涨。"],
+    ask:["也可以直接问","自己打字，或者点这些现成的问题。找到线索后会多出新的追问。"],
+    call:["只有 12 次提问","出示证据和提问都算一次。有把握了点「指认」，说出芯片在哪、他为什么拿。"],
+    wait:["他每次要想一会儿","嫌疑人由这台手机上的 Edge0-35B 现场生成，开口前通常要等十来秒。等的时候可以回机舱继续搜。"]},
   hint:(n,c)=>(n===4&&c===2)?`证据和线索都找齐了，去审 14C。`:`点发光的位置去搜。证据 <b>${n} / 4</b>　线索 <b>${c} / 2</b>`,
   pins:{galley:"☕ 后厨",crew:"🛎 空乘",bin:"🧳 14 排行李架",mate:"💬 邻座乘客",lena:"👩 失主 Lena"},
   steps:{
@@ -447,6 +474,17 @@ Object.assign(T.zh,{
   chipQ:{sleep:"你几点睡的？",lena:"你和 Lena 什么关系？",chip:"芯片是不是你拿的？",coffee:"喝了黑咖啡还睡得着？",four:"那四分钟你在干什么？",jacket:"外套里有什么？",lock:"箱子的锁没被撬，你怎么看？",code:"箱子的密码，你知道吧？",kase:"把耳机盒打开",hate:"你恨她把你挤出公司吗？",press:"别绕了，芯片在哪？"}
 });
 Object.assign(T.en,{
+  coachSkip:"Skip guide", coachNext:"Next", coachDone:"Got it", coachStep:(i,n,w)=>`How to play · ${w} ${i} / ${n}`, coachMap:"Cabin", coachRoom:"Interrogation",
+  coach:{
+    pin:["Tap a glowing spot to search","Galley, crew, bin, seatmate, Lena: five places. Each one gives evidence or a lead."],
+    slots:["Evidence lands here","There are 4 pieces. Found ones light up, and you can show them to the suspect later."],
+    board:["The case board keeps track","Timeline, leads and evidence. Question marks are what you haven't found yet."],
+    sus:["Question 14C when you're ready","You don't need everything first. You can come back to the cabin mid-interrogation."],
+    meter:["Watch his stress","The number and his face change with every answer. The higher it goes, the closer he is to the truth."],
+    tix:["Put evidence on his tray table","Tap a piece and make him explain it. A good hit sends his stress up."],
+    ask:["Or just ask","Type your own question or tap a ready one. Leads unlock new follow-ups."],
+    call:["You get 12 questions","Showing evidence counts too. When you're sure, tap Accuse: where the chip is and why he took it."],
+    wait:["He takes a moment to answer","The suspect is generated live by Edge0-35B on this phone, usually about ten seconds before he speaks. Search the cabin while you wait."]},
   hint:(n,c)=>(n===4&&c===2)?`You have everything. Go question 14C.`:`Tap a glowing spot to search it. Evidence <b>${n} / 4</b>  Leads <b>${c} / 2</b>`,
   pins:{galley:"☕ Galley",crew:"🛎 Crew",bin:"🧳 Row 14 bin",mate:"💬 Seatmate",lena:"👩 Lena"},
   steps:{
@@ -713,7 +751,7 @@ function renderTexts(){
   document.querySelectorAll("[data-t]").forEach(el=>{ const v=t(el.dataset.t); if(typeof v==="string") el.textContent=v; });
   $("langBtn").textContent=t("langName");
   $("q").placeholder=t("ph");
-  renderMap(); renderRoom();
+  renderMap(); renderRoom(); renderCoach();
 }
 function renderTitle(){
   const off=isOffline();
@@ -837,7 +875,45 @@ function openBoard(){
   const es=EVIDS.filter(i=>S.found.has(i)); if(es.length){ h(t("evTitle")); es.forEach(i=>row(i,S.shown.has(i)?t("shown"):"")); }
   $("boardSheet").classList.add("on");
 }
-function goRoom(){ show("room"); maybeOpen(); }
+function goRoom(){ show("room"); maybeOpen(); maybeCoach("room"); }
+
+/* ---------- First-play guide ----------
+   Shown once per part (cabin, interrogation). ?coach forces it, ?nocoach hides it, the ? buttons replay it. */
+const COACH = {
+  map:[["pin",()=>document.querySelector("#mapwrap .pin:not(.done):not(.sus)")||document.querySelector("#mapwrap .pin")],["slots",()=>$("slots")],["board",()=>$("boardMap")],["sus",()=>document.querySelector("#mapwrap .pin.sus")]],
+  room:[["meter",()=>$("meter")],["tix",()=>$("tickets")],["ask",()=>$("chips").children.length?$("chips"):$("compose")],["call",()=>$("callBtn")],["wait",()=>(S.mode==="native"&&!MOCK)?$("backMap"):null]]
+};
+let CO=null;
+function coachSeen(part,set){
+  try{ const k="am_coach_"+part; if(set){ localStorage.setItem(k,"1"); return true; } return localStorage.getItem(k)==="1"; }
+  catch(e){ S.coached=S.coached||{}; if(set) S.coached[part]=true; return !!S.coached[part]; }
+}
+function maybeCoach(part){
+  if (PARAMS.has("nocoach") || CO) return;
+  if (!PARAMS.has("coach") && coachSeen(part)) return;
+  coachSeen(part,true); startCoach(part);
+}
+function startCoach(part){
+  const steps=COACH[part].filter(([k,f])=>{ const el=f(); return el && el.offsetParent!==null; });
+  if(!steps.length) return;
+  CO={part,steps,i:0}; $("coach").classList.add("on"); renderCoach();
+}
+function renderCoach(){
+  if(!CO) return;
+  const [k,f]=CO.steps[CO.i], el=f(); if(!el){ return coachNext(); }
+  const a=$("app").getBoundingClientRect(), r=el.getBoundingClientRect(), pad=6;
+  const x=Math.max(4,r.left-a.left-pad), y=Math.max(4,r.top-a.top-pad), w=Math.min(a.width-x-4,r.width+pad*2), h=r.height+pad*2;
+  const hole=$("coachHole"); hole.style.left=x+"px"; hole.style.top=y+"px"; hole.style.width=w+"px"; hole.style.height=h+"px";
+  const [title,body]=t("coach")[k];
+  $("coachStep").textContent=t("coachStep")(CO.i+1,CO.steps.length,t(CO.part==="map"?"coachMap":"coachRoom"));
+  $("coachTitle").textContent=title; $("coachBody").textContent=body;
+  $("coachSkip").textContent=t("coachSkip"); $("coachNext").textContent=t(CO.i===CO.steps.length-1?"coachDone":"coachNext");
+  $("coachSkip").style.visibility = CO.i===CO.steps.length-1 ? "hidden" : "visible";
+  const tip=$("coachTip");
+  if (y+h/2 < a.height/2){ tip.style.top=(y+h+14)+"px"; tip.style.bottom="auto"; } else { tip.style.bottom=(a.height-y+14)+"px"; tip.style.top="auto"; }
+}
+function endCoach(){ CO=null; $("coach").classList.remove("on"); }
+function coachNext(){ if(!CO) return; if(CO.i>=CO.steps.length-1) endCoach(); else { CO.i++; renderCoach(); } }
 
 /* ---------- Turns ---------- */
 function newGame(){
@@ -949,10 +1025,13 @@ function verdict(w,y){
 $("langBtn").addEventListener("click",()=>{ lang = lang==="en"?"zh":"en"; renderTexts(); renderAll(); });
 $("boardBtn").addEventListener("click",()=>{ newGame(); show("brief"); maybeOpen(); });
 $("anywayBtn").addEventListener("click",()=>{ newGame(); show("brief"); maybeOpen(); });
-$("startBtn").addEventListener("click",()=>{ show("map"); maybeOpen(); });
+$("startBtn").addEventListener("click",()=>{ show("map"); maybeOpen(); maybeCoach("map"); });
 $("toRoom").addEventListener("click",goRoom);
 $("backMap").addEventListener("click",()=>show("map"));
 $("findOk").addEventListener("click",findNext);
+$("coachNext").addEventListener("click",coachNext); $("coachSkip").addEventListener("click",endCoach);
+$("helpMap").addEventListener("click",()=>startCoach("map")); $("helpRoom").addEventListener("click",()=>startCoach("room"));
+addEventListener("resize",renderCoach);
 $("boardMap").addEventListener("click",openBoard); $("boardRoom").addEventListener("click",openBoard);
 $("boardClose").addEventListener("click",()=>$("boardSheet").classList.remove("on"));
 $("compose").addEventListener("submit",e=>{ e.preventDefault(); const v=$("q").value.trim(); if(!v) return; $("q").value=""; $("q").blur(); ask(v); });
