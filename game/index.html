@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#12162E">
+<title>Airplane Mode</title>
+<style>
+:root{
+  --cabin:#12162E; --bulk:#222A4D; --bulk2:#2C3560; --led:#9C8CFF; --sign:#FFB547; --ink:#ECEAF6; --dim:#9A9EC2;
+  --paper:#F5F3EC; --pink:#1A2040; --red:#FF6B5E; --ok:#6DF5A0;
+  --cond:"Roboto Condensed",sans-serif-condensed,"Arial Narrow",system-ui,sans-serif;
+  --voice:"Noto Serif CJK SC","Noto Serif SC","Songti SC","Iowan Old Style","Noto Serif",Georgia,serif;
+  --ui:system-ui,-apple-system,Roboto,"Segoe UI","Microsoft YaHei UI",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--cabin);color:var(--ink);font:15px/1.45 var(--ui);-webkit-font-smoothing:antialiased;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--sign);outline-offset:2px}
+#app{height:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column;position:relative;overflow:hidden;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+
+/* Overhead panel: the proof strip */
+.panel{display:flex;gap:1px;background:#0A0D1E;flex:none;position:relative;z-index:6}
+.cell{flex:1 1 auto;background:var(--bulk);padding:8px 4px 7px;display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;
+  font:700 13px/1 var(--cond);color:#596088;transition:color .3s,text-shadow .3s}
+.cell svg{width:14px;height:14px;flex:none;fill:currentColor}
+.cell.lit{color:var(--sign);text-shadow:0 0 10px rgba(255,181,71,.55)}
+.cell span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.panel.single .cell{color:var(--dim);font:500 13px/1.2 var(--ui);padding:9px 12px}
+
+.screen{flex:1;display:none;position:relative;min-height:0;overflow:hidden}
+.screen.on{display:block}
+.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top}
+.shade{position:absolute;left:0;right:0;bottom:0;height:68%;background:linear-gradient(180deg,rgba(18,22,46,0),rgba(18,22,46,.86) 45%,var(--cabin) 80%);pointer-events:none}
+.cta{background:var(--sign);color:#22180A;font:800 18px/1 var(--ui);letter-spacing:.03em;padding:15px 28px;border-radius:10px;box-shadow:0 6px 20px rgba(255,181,71,.25)}
+.cta[disabled]{opacity:.35;box-shadow:none}
+.link{color:var(--dim);font-size:14px;text-decoration:underline;text-underline-offset:3px;padding:8px 0}
+.runtag{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:#CFCBF5;background:rgba(18,22,46,.62);border:1px solid rgba(156,140,255,.5);padding:3px 9px;border-radius:20px}
+.runtag i{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 6px var(--ok)}
+.runtag.wait i{background:var(--sign);box-shadow:0 0 6px var(--sign);animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.25}}
+
+/* Title */
+#title .box{position:absolute;left:0;right:0;bottom:0;padding:0 26px 34px;display:flex;flex-direction:column;align-items:flex-start}
+.wordmark{font:800 60px/.95 var(--cond);letter-spacing:-.01em;text-transform:uppercase;text-shadow:0 4px 24px rgba(0,0,0,.6)}
+.wordmark .row2{display:flex;align-items:center;gap:14px}
+.toggle{width:74px;height:40px;border-radius:20px;background:#3A4270;position:relative;flex:none;transition:background .35s}
+.toggle::after{content:"";position:absolute;top:4px;left:4px;width:32px;height:32px;border-radius:50%;background:var(--ink);transition:transform .35s cubic-bezier(.3,1.4,.5,1)}
+.toggle.on{background:var(--sign)}
+.toggle.on::after{transform:translateX(34px)}
+.tagline{margin-top:16px;font:18px/1.4 var(--voice);color:#D5D4EA}
+.status{margin:18px 0 14px;font-size:14px;color:var(--dim);min-height:42px}
+.status b{color:var(--ink);font-weight:600}
+.langbtn{position:absolute;top:6px;right:6px;z-index:3;font-size:13px;color:var(--ink);padding:8px 14px;background:rgba(18,22,46,.55);border-radius:20px}
+
+/* Case file */
+#brief .box{position:absolute;left:0;right:0;bottom:0;padding:0 24px 30px}
+.flight{font:700 14px/1.2 var(--cond);color:var(--led);letter-spacing:.03em}
+.said{margin-top:10px;font:19px/1.5 var(--voice);color:#EDEBF8}
+.said small{display:block;font:600 12px var(--ui);color:var(--sign);margin-bottom:2px}
+.brief2{margin-top:10px;color:#C9C9E2;font-size:14.5px}
+.rules{margin:12px 0 16px;color:var(--dim);font-size:13px}
+
+/* Cabin map */
+.mapwrap{position:absolute;left:0;right:0;top:0;aspect-ratio:768/1365}
+.mapwrap img{width:100%;height:100%;display:block}
+.pin{position:absolute;transform:translate(-50%,-100%);text-align:center;padding-bottom:9px;z-index:2}
+.pin b{display:block;white-space:nowrap;font-size:12px;font-weight:700;padding:5px 9px;border-radius:9px;background:rgba(18,22,46,.9);border:1.5px solid var(--sign);color:var(--sign)}
+.pin::after{content:"";display:block;width:2px;height:14px;background:var(--sign);margin:0 auto}
+.pin i{position:absolute;left:50%;bottom:0;width:13px;height:13px;margin-left:-6.5px;border-radius:50%;background:var(--sign);animation:pulse 1.6s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,181,71,.6)}100%{box-shadow:0 0 0 14px rgba(255,181,71,0)}}
+.pin.done b{border-color:var(--ok);color:var(--ok)}.pin.done::after{background:var(--ok)}.pin.done i{background:var(--ok);animation:none}
+.pin.sus b{background:var(--red);border-color:var(--red);color:#fff;font-size:13.5px;padding:6px 11px}
+.pin.sus::after{background:var(--red)}.pin.sus i{background:var(--red);animation-name:pulseR}
+@keyframes pulseR{0%{box-shadow:0 0 0 0 rgba(255,107,94,.7)}100%{box-shadow:0 0 0 16px rgba(255,107,94,0)}}
+.clock{position:absolute;right:10px;top:8px;z-index:3;text-align:right;background:rgba(18,22,46,.7);padding:5px 10px;border-radius:8px}
+.clock b{display:block;font:700 22px/1 var(--cond)}.clock span{font-size:10px;color:var(--dim)}
+#map .runtag{position:absolute;left:10px;top:10px;z-index:3}
+#map .box{position:absolute;left:0;right:0;bottom:0;padding:60px 14px 16px;background:linear-gradient(180deg,rgba(18,22,46,0),var(--cabin) 34%)}
+.maphint{font-size:13px;color:#D9D6F7;margin-bottom:8px}
+.maphint b{color:var(--sign)}
+.slots{display:flex;gap:7px;margin-bottom:12px}
+.slot{flex:1;min-width:0;border-radius:8px;border:1.5px dashed #4A5280;color:#6B7099;font-size:11.5px;text-align:center;padding:5px 3px 6px;overflow:hidden}
+.slot img{display:block;width:100%;aspect-ratio:1.5;object-fit:cover;border-radius:5px;margin-bottom:4px;opacity:.2;filter:grayscale(1)}
+.slot.got{border:1.5px solid var(--sign);color:var(--ink);background:rgba(34,42,77,.8)}
+.slot.got img{opacity:1;filter:none}
+.slot span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toRoom{width:100%}
+
+/* Found-evidence modal */
+.modal{position:absolute;inset:0;z-index:20;background:rgba(8,10,24,.78);display:none;align-items:center;justify-content:center;padding:22px}
+.modal.on{display:flex}
+.card{width:100%;max-width:360px;background:var(--bulk);border-radius:16px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.6);animation:pop .28s cubic-bezier(.3,1.4,.5,1)}
+@keyframes pop{from{transform:scale(.85);opacity:0}}
+.card>img{display:block;width:100%;aspect-ratio:1.25;object-fit:cover;object-position:center 22%}
+.card .tx{padding:14px 16px 16px}
+.card .tx p{font:16.5px/1.5 var(--voice);color:#EDEBF8}
+.gain{display:flex;align-items:center;gap:10px;margin:12px 0 14px;padding:8px;border-radius:10px;background:var(--paper);color:var(--pink)}
+.gain img{width:54px;height:54px;border-radius:6px;object-fit:cover;flex:none}
+.gain small{display:block;font-size:11px;color:#B0562A;font-weight:700}
+.gain b{display:block;font-size:15px}.gain span{font-size:12px;color:#4A5070}
+.card .cta{width:100%}
+
+/* Interrogation */
+#stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top;opacity:0;transition:opacity .7s}
+#stage img.on{opacity:1}
+#stage.think img.on{animation:breathe 3.2s ease-in-out infinite}
+#stage.hit img.on{animation:shake .5s}
+@keyframes breathe{50%{transform:scale(1.018)}}
+@keyframes shake{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+.hud{position:absolute;left:0;right:0;top:0;z-index:3;padding:8px 10px;pointer-events:none}
+.hud>*{pointer-events:auto}
+.hudrow{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-top:8px}
+.backmap{font-size:12.5px;font-weight:700;color:var(--ink);background:rgba(18,22,46,.7);border:1px solid var(--bulk2);padding:5px 11px;border-radius:20px}
+.plate{display:flex;align-items:center;gap:8px;background:rgba(18,22,46,.74);border-left:4px solid var(--sign);padding:6px 12px 6px 8px;border-radius:0 8px 8px 0}
+.plate .seat{font:800 30px/1 var(--cond);color:var(--sign)}
+.plate b{display:block;font-size:15px}.plate span{font-size:11px;color:var(--dim)}
+.meter{width:124px;background:rgba(18,22,46,.8);border:1px solid rgba(255,107,94,.55);border-radius:10px;padding:7px 9px 6px}
+.meter .row{display:flex;justify-content:space-between;align-items:baseline}
+.meter small{font-size:11px;color:var(--dim)}
+.meter .num{font:800 30px/1 var(--cond);color:var(--red);text-shadow:0 0 12px rgba(255,107,94,.6);font-variant-numeric:tabular-nums}
+.meter svg{display:block;width:106px;height:24px;margin-top:3px;overflow:hidden}
+.meter polyline{stroke-dasharray:260;animation:beat var(--beat,1.6s) linear infinite}
+@keyframes beat{from{stroke-dashoffset:260}to{stroke-dashoffset:0}}
+.meter .bpm{font-size:10px;color:var(--red);margin-top:2px;white-space:nowrap}
+.stamp{position:absolute;right:8%;top:38%;z-index:4;font:900 30px/1 var(--ui);color:var(--red);border:4px solid var(--red);padding:7px 13px;border-radius:6px;
+  background:rgba(18,22,46,.4);letter-spacing:4px;text-shadow:0 0 14px rgba(255,107,94,.5);transform:rotate(-10deg) scale(1);opacity:0;pointer-events:none}
+.stamp.on{animation:stampin 2.2s forwards}
+@keyframes stampin{0%{opacity:0;transform:rotate(-10deg) scale(2.4)}12%{opacity:1;transform:rotate(-10deg) scale(1)}80%{opacity:1}100%{opacity:0}}
+.slam{position:absolute;left:50%;top:27%;z-index:4;width:46%;margin-left:-23%;background:var(--paper);color:var(--pink);border-radius:8px;padding:6px 6px 8px;text-align:center;font-size:13px;font-weight:800;
+  box-shadow:0 14px 40px rgba(0,0,0,.6);opacity:0;pointer-events:none;transform:rotate(-4deg)}
+.slam img{display:block;width:100%;aspect-ratio:1.2;object-fit:cover;border-radius:5px;margin-bottom:5px}
+.slam.on{animation:slamin 1.9s forwards}
+@keyframes slamin{0%{opacity:0;transform:translateY(120%) rotate(8deg) scale(.6)}16%{opacity:1;transform:translateY(0) rotate(-4deg) scale(1.06)}22%{transform:rotate(-4deg) scale(1)}82%{opacity:1}100%{opacity:0;transform:rotate(-4deg) scale(.96)}}
+
+.dock{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:70px 12px 8px;background:linear-gradient(180deg,rgba(18,22,46,0),rgba(18,22,46,.9) 22%,var(--cabin) 46%)}
+.merow{display:flex;justify-content:flex-end;min-height:28px;margin-bottom:8px}
+.me{max-width:88%;background:rgba(156,140,255,.92);color:#12162E;font-size:13.5px;font-weight:600;padding:5px 11px;border-radius:12px 12px 2px 12px}
+.me:empty{display:none}
+.bubble{position:relative;background:rgba(245,243,236,.97);color:var(--pink);border-radius:14px;padding:12px 14px 9px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.bubble::before{content:"";position:absolute;top:-10px;left:42%;border:10px solid transparent;border-top:0;border-bottom-color:rgba(245,243,236,.97)}
+#bubbleText{font:17px/1.5 var(--voice);max-height:7.6em;overflow-y:auto;min-height:1.5em;user-select:text;-webkit-user-select:text}
+#bubbleText .act{font-style:italic;color:#6B4FE0}
+#bubbleText.thinking{font-style:italic;color:#6A6F8E}
+#bubbleText.thinking::after{content:"";animation:dots 1.2s steps(4) infinite}
+@keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+.caret{display:inline-block;width:8px;height:17px;background:var(--pink);vertical-align:-3px;margin-left:2px;animation:blink .8s infinite}
+.bmeta{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:11px;color:#7A7F99}
+.logbtn{font-size:11px;color:#5A4FCB;font-weight:700;padding:2px 0 2px 10px}
+.tray{margin-top:10px}
+.tray-head{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);margin-bottom:6px}
+.tray-head b{color:var(--sign);font-weight:700}
+.tix{display:flex;gap:7px}
+.t{flex:1;min-width:0;text-align:left;background:var(--paper);color:var(--pink);border-radius:7px;padding:5px 5px 7px;position:relative;box-shadow:0 5px 12px rgba(0,0,0,.4);transition:transform .15s}
+.t img{display:block;width:100%;aspect-ratio:1.5;object-fit:cover;border-radius:4px}
+.t b{display:block;font-size:12px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t span{display:block;font-size:10px;line-height:1.25;color:#4A5070;height:2.5em;overflow:hidden}
+.t:not([disabled]):active{transform:translateY(-8px) rotate(-2deg)}
+.t.used{opacity:.5}
+.t.used::after{content:attr(data-stamp);position:absolute;right:4px;top:4px;font-size:10px;font-weight:800;color:var(--red);background:var(--paper);border:1.5px solid var(--red);padding:0 3px;border-radius:3px;transform:rotate(8deg)}
+.t.none{background:none;box-shadow:none;border:1.5px dashed #4A5280;color:#6B7099;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11.5px;min-height:76px}
+.chips{display:flex;gap:6px;margin-top:9px;overflow-x:auto;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;font-size:12.5px;color:#D9D6F7;border:1px solid var(--bulk2);background:rgba(34,42,77,.85);padding:6px 11px;border-radius:20px}
+.chips button[disabled]{opacity:.4}
+.compose{display:flex;gap:8px;margin-top:9px;align-items:center}
+.compose input{flex:1;min-width:0;background:var(--bulk);border:1px solid var(--bulk2);color:var(--ink);font:16px var(--ui);padding:12px 14px;border-radius:10px;user-select:text;-webkit-user-select:text}
+.compose input::placeholder{color:#7B80A8}
+.ask{background:var(--ink);color:var(--cabin);font-weight:800;padding:12px 15px;border-radius:10px}
+.call{background:var(--sign);color:#22180A;font-weight:800;padding:12px 13px;border-radius:10px;white-space:nowrap}
+.ask[disabled],.call[disabled]{opacity:.35}
+.left{text-align:center;font-size:11px;color:var(--dim);margin-top:6px}
+@media (max-height:620px){ .tray,.chips,.merow{display:none} .dock{padding-top:40px} #bubbleText{max-height:4.6em} }
+
+/* Sheets */
+.sheet{position:absolute;inset:0;background:rgba(8,10,24,.72);display:none;align-items:flex-end;justify-content:center;z-index:25}
+.sheet.on{display:flex}
+.sheet-body{width:100%;background:var(--bulk);border-radius:16px 16px 0 0;padding:20px 20px 24px;max-height:92%;overflow:auto}
+.sheet h2{font:800 22px/1.1 var(--ui)}
+.q{margin-top:16px}
+.q p{font-weight:700;margin-bottom:8px}
+.opt{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid var(--bulk2);border-radius:9px;margin-bottom:6px;font-size:15px;cursor:pointer}
+.opt input{accent-color:var(--sign);width:18px;height:18px}
+.opt:has(input:checked){border-color:var(--sign);background:rgba(255,181,71,.1)}
+.sheet-actions{margin-top:16px;display:flex;gap:16px;align-items:center}
+.logline{margin-top:12px;font-size:14.5px}
+.logline.him{font:16px/1.5 var(--voice)}
+.logline.me{color:#C3BFFF}
+.logline.sys{color:var(--dim);font-size:12.5px}
+.logline small{display:block;font:700 11px var(--ui);color:var(--dim)}
+
+/* Verdict */
+#verdict .box{position:absolute;left:0;right:0;bottom:0;padding:0 22px 26px;max-height:100%;overflow:auto}
+.v-title{font:900 40px/1 var(--ui);text-shadow:0 4px 20px rgba(0,0,0,.7)}
+.v-title.win{color:var(--sign)}
+.v-truth{margin-top:10px;font:16.5px/1.5 var(--voice);color:#E4E2F2}
+.stats{margin:16px 0;display:grid;grid-template-columns:1fr 1fr 1fr;gap:1px;background:var(--bulk2);border:1px solid var(--bulk2);border-radius:10px;overflow:hidden}
+.stat{background:rgba(18,22,46,.92);padding:9px 10px}
+.stat b{display:block;font:800 21px/1.1 var(--cond);font-variant-numeric:tabular-nums}
+.stat span{font-size:11px;color:var(--dim)}
+.stat.hero b{color:var(--sign)}
+
+.notice{padding:60px 26px}
+.notice h2{font:800 28px/1.1 var(--ui)}
+.notice p{margin-top:14px;color:#C9C9E2}
+.notice code{font-size:13px;background:var(--bulk);padding:2px 6px;border-radius:4px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="panel" id="panel" aria-live="polite"></div>
+
+  <section class="screen on" id="title">
+    <img class="bg" src="img/cover.jpg" alt=""><div class="shade"></div>
+    <button class="langbtn" id="langBtn"></button>
+    <div class="box">
+      <div class="wordmark"><div data-t="w1"></div><div class="row2"><span data-t="w2"></span><div class="toggle" id="toggle" aria-hidden="true"></div></div></div>
+      <p class="tagline" data-t="tagline"></p>
+      <p class="status" id="titleStatus"></p>
+      <button class="cta" id="boardBtn" data-t="board"></button>
+      <button class="link" id="anywayBtn" data-t="anyway" hidden></button>
+    </div>
+  </section>
+
+  <section class="screen" id="brief">
+    <img class="bg" src="img/lena.jpg" alt=""><div class="shade"></div>
+    <div class="box">
+      <p class="flight" data-t="flight"></p>
+      <p class="said"><small data-t="lenaName"></small><span data-t="b1"></span></p>
+      <p class="brief2" data-t="b2"></p>
+      <p class="rules" data-t="rules"></p>
+      <button class="cta" id="startBtn" data-t="start"></button>
+    </div>
+  </section>
+
+  <section class="screen" id="map">
+    <div class="mapwrap" id="mapwrap"><img src="img/map.jpg" alt=""></div>
+    <span class="runtag" id="mapTag"><i></i><span></span></span>
+    <div class="clock"><b>03:04</b><span data-t="toLand"></span></div>
+    <div class="box">
+      <p class="maphint" id="mapHint"></p>
+      <div class="slots" id="slots"></div>
+      <button class="cta" id="toRoom" data-t="toRoom"></button>
+    </div>
+  </section>
+
+  <section class="screen" id="room">
+    <div id="stage">
+      <img src="img/m1.jpg" alt="" data-m="1" class="on"><img src="img/m2.jpg" alt="" data-m="2"><img src="img/m3.jpg" alt="" data-m="3"><img src="img/m4.jpg" alt="" data-m="4"><img src="img/m5.jpg" alt="" data-m="5">
+    </div>
+    <div class="hud">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <button class="backmap" id="backMap" data-t="backMap"></button>
+        <span class="runtag" id="roomTag"><i></i><span></span></span>
+      </div>
+      <div class="hudrow">
+        <div class="plate"><div class="seat">14C</div><div><b>Marcus Hale</b><span data-t="roleShort"></span></div></div>
+        <div class="meter" id="meter"><div class="row"><small data-t="stress"></small><span class="num" id="stressVal">–</span></div>
+          <svg viewBox="0 0 106 24" aria-hidden="true"><polyline fill="none" stroke="#FF6B5E" stroke-width="2" stroke-linejoin="round" points="0,15 12,15 16,11 20,17 24,15 34,15 38,3 42,23 46,13 50,15 60,15 64,9 68,18 72,15 80,15 84,1 88,24 92,12 96,15 106,15"/></svg>
+          <div class="bpm" id="bpm"></div></div>
+      </div>
+    </div>
+    <div class="stamp" id="stamp" data-t="stampTxt"></div>
+    <div class="slam" id="slam"><img alt=""><span></span></div>
+    <div class="dock">
+      <div class="merow"><div class="me" id="meLine"></div></div>
+      <div class="bubble"><div id="bubbleText" aria-live="polite"></div>
+        <div class="bmeta"><span id="bubbleMeta"></span><button class="logbtn" id="logBtn" type="button" data-t="logBtn"></button></div></div>
+      <div class="tray">
+        <div class="tray-head"><span data-t="evidence"></span><b id="shownCount"></b></div>
+        <div class="tix" id="tickets"></div>
+      </div>
+      <div class="chips" id="chips"></div>
+      <form class="compose" id="compose" autocomplete="off">
+        <input id="q" enterkeyhint="send" maxlength="220">
+        <button class="ask" id="askBtn" type="submit" data-t="ask"></button>
+        <button class="call" id="callBtn" type="button" data-t="call"></button>
+      </form>
+      <div class="left" id="left"></div>
+    </div>
+  </section>
+
+  <section class="screen" id="verdict">
+    <img class="bg" id="vImg" alt=""><div class="shade" style="height:82%"></div>
+    <div class="box">
+      <h1 class="v-title" id="vTitle"></h1>
+      <p class="v-truth" id="vTruth"></p>
+      <div class="stats" id="stats"></div>
+      <button class="cta" id="againBtn" data-t="again"></button>
+    </div>
+  </section>
+
+  <section class="screen notice" id="notice"><h2 id="nTitle"></h2><p id="nBody"></p></section>
+
+  <div class="modal" id="find"><div class="card"><img id="findImg" alt=""><div class="tx"><p id="findText"></p>
+    <div class="gain"><img id="gainImg" alt=""><div><small data-t="gain"></small><b id="gainT"></b><span id="gainD"></span></div></div>
+    <button class="cta" id="findOk" data-t="findOk"></button></div></div></div>
+
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <form class="sheet-body" id="accuse">
+      <h2 id="sheetTitle" data-t="callTitle"></h2>
+      <div class="q"><p data-t="qWhere"></p><div id="optWhere"></div></div>
+      <div class="q"><p data-t="qWhy"></p><div id="optWhy"></div></div>
+      <div class="sheet-actions"><button class="cta" type="submit" id="lockBtn" data-t="lock" disabled></button><button type="button" class="link" id="backBtn" data-t="back"></button></div>
+    </form>
+  </div>
+  <div class="sheet" id="logSheet" role="dialog" aria-modal="true">
+    <div class="sheet-body"><div style="display:flex;justify-content:space-between;align-items:center"><h2 data-t="logTitle"></h2><button class="link" id="logClose" type="button" data-t="close"></button></div><div id="logBody"></div></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---------- Content ---------- */
+const MAX_Q = 12;
+const T = {
+  en:{
+    w1:"Airplane", w2:"mode", langName:"中文",
+    tagline:"No signal. One suspect. Five hours to landing.",
+    board:"Board", anyway:"Play with Wi-Fi on",
+    stOffline:"You're offline.", stOnline:"Turn on airplane mode to board.",
+    stLoading:"Loading Edge0-35B on this phone…", stReady:"Edge0-35B is running on this phone.",
+    stPreview:"Preview: the suspect runs on a cloud model.", stConnecting:"Connecting…", stMock:"Demo: scripted replies, no model.",
+    runOn:"Edge0-35B running on this phone", runWait:"Edge0-35B is thinking on this phone", runPreview:"Preview: cloud model", runMock:"Demo: scripted replies",
+    flight:"Flight 0, San Francisco to Tokyo, 3:04 a.m.", lenaName:"Lena Park, row 14",
+    b1:"“My prototype chip is gone from the overhead bin. It was there at midnight.”",
+    b2:"No signal, five hours to landing. You're the only detective on board.",
+    rules:"Search the cabin for evidence, then question the man in 14C. You get 12 questions before you make the call.",
+    start:"Search the cabin", toLand:"5 h to landing", toRoom:"Question 14C  ▶", backMap:"◀ Cabin",
+    hint:(n)=>n<4?`Tap a glowing spot to search it. Evidence found: <b>${n} / 4</b>`:`All evidence found: <b>4 / 4</b>. Go question 14C.`,
+    pins:{galley:"☕ Galley",bin:"🧳 Row 14 bin",mate:"💬 Seatmate",lena:"👩 Lena"}, susPin:s=>s===null?"14C Marcus":`14C Marcus · stress ${s}`,
+    notFound:"Not found", gain:"EVIDENCE FOUND", findOk:"Take it",
+    find:{
+      galley:"On top of the galley trash: a receipt. Black coffee for 14C at 02:05. He says he was asleep by midnight.",
+      bin:"Lena's black hard case has been opened. The chip is gone. The crew panel shows 14C unbuckled from 02:09 to 02:13.",
+      mate:"The old man in 14D leans in and whispers, then slips you a note on a napkin.",
+      lena:"“He sued me last month. He says the Prism design is his.” Lena hands you the filing."},
+    roleShort:"Lena's former cofounder", stress:"Stress", evidence:"Evidence (tap to put it on his tray table)", ask:"Ask", call:"Accuse",
+    shownN:n=>`${n} / 4 shown`, bpm:(b,d)=>`♥ ${b} bpm`+(d>0?`  ▲ up ${d}`:d<0?`  ▼ down ${-d}`:""),
+    left:n=>(n===1?"1 question left":`${n} questions left`), offNote:" · fully offline",
+    ph:"Ask Marcus anything", shown:"SHOWN", stampTxt:"RATTLED!",
+    arriving:"Marcus is being brought over", thinking:"Marcus is thinking", waited:s=>`${s}s`, genBy:sp=>`Generated on this phone · ${sp} tok/s`, genPlain:"",
+    youShow:t=>`You show: ${t}`, logBtn:"Transcript", logTitle:"Transcript", close:"Close", you:"You", sysOut:"That's your last question. Make the call.",
+    chips:["Where were you at 2:05?","Why did you stand up?","What's your history with Lena?","Show me your headphone case.","Did you take the chip?"],
+    callTitle:"Make the call", qWhere:"Where is the chip?", qWhy:"Why did he take it?", lock:"Lock it in", back:"Keep asking",
+    where:["In his jacket in the overhead bin","In his headphone case","He handed it to a flight attendant","Nobody took it"],
+    why:["To sell it to a competitor","To prove the design was his","Lena paid him for insurance","He took it by mistake"],
+    win:"Case closed.", half:"Right call. No confession.", lose:"Wrong call. He walks off at Narita.",
+    truth:"Marcus hid the chip in his headphone case at 2:09 a.m. Lena pushed him out of the company last year, and he wanted it examined to prove the design was his.",
+    sQ:"questions", sConf:"confession", yes:"Yes", no:"No",
+    sTok:"tokens on this phone", sSpeed:"avg tok/s", sMem:"peak memory", sCost:"cloud cost", sNet:"network",
+    netOff:"Offline", netMixed:"Online at times", again:"Play again",
+    noModelT:"Edge0-35B isn't on this phone yet.", noModelB:"Push the model with <code>tests/platform/android_push.py</code>, then reopen the game.",
+    errT:"The model stopped.", errB:"Close the game and open it again.",
+    noBrainT:"Open this game in the Edge0 app.", noBrainB:"The suspect needs a model to talk. Install the Android build, or add <code>?mock</code> to the address to see a scripted demo.",
+    deniedT:"Preview needs permission to use Claude.", deniedB:"Allow it when asked, then reload.",
+    lang:"English",
+    opener:"[The detective sits down across from you in the back galley. Speak first, one or two lines.]",
+    present:(t,d)=>`[The detective puts evidence on your tray table: "${t}": ${d}] Explain this.`,
+    ev:[
+      {id:"receipt",t:"Galley receipt",d:"Row 14C, black coffee, 02:05"},
+      {id:"belt",t:"Seat-belt log",d:"14C unbuckled 02:09 to 02:13"},
+      {id:"note",t:"Seatmate's note",d:"\"He kept his headphone case on his lap all night. He's wearing earbuds.\""},
+      {id:"filing",t:"Court filing",d:"Hale v. Park, filed last month: the Prism chip design is Hale's work"}
+    ]
+  },
+  zh:{
+    w1:"飞行", w2:"模式", langName:"EN",
+    tagline:"没有信号。一个嫌疑人。离落地还有五小时。",
+    board:"登机", anyway:"开着网络也要玩",
+    stOffline:"你已离线。", stOnline:"打开飞行模式后登机。",
+    stLoading:"正在这台手机上加载 Edge0-35B…", stReady:"Edge0-35B 正在这台手机上运行。",
+    stPreview:"预览版：嫌疑人由云端模型扮演。", stConnecting:"连接中…", stMock:"演示：用的是写好的假回复，没有模型。",
+    runOn:"Edge0-35B 正在这台手机上运行", runWait:"Edge0-35B 正在这台手机上思考", runPreview:"预览版：云端模型", runMock:"演示：写好的假回复",
+    flight:"0 号航班，旧金山飞东京，凌晨 3:04", lenaName:"Lena Park，14 排",
+    b1:"「我放在行李架上的原型芯片不见了。午夜的时候它还在。」",
+    b2:"没有信号，离落地还有五小时。机上只有你一个侦探。",
+    rules:"先在机舱里找证据，再去审 14C 的那个人。你有 12 次提问机会，然后指认。",
+    start:"去机舱调查", toLand:"离落地 5 小时", toRoom:"去审 14C  ▶", backMap:"◀ 机舱",
+    hint:(n)=>n<4?`点发光的位置去搜。已找到证据 <b>${n} / 4</b>`:`证据找齐了 <b>4 / 4</b>，去审 14C。`,
+    pins:{galley:"☕ 后厨",bin:"🧳 14 排行李架",mate:"💬 邻座乘客",lena:"👩 失主 Lena"}, susPin:s=>s===null?"14C Marcus":`14C Marcus · 紧张 ${s}`,
+    notFound:"未找到", gain:"获得证据", findOk:"收下",
+    find:{
+      galley:"后厨舱垃圾袋最上面有张小票：14C，黑咖啡，02:05。可他说自己午夜就睡了。",
+      bin:"Lena 的黑色硬壳箱被打开过，芯片不在了。乘务员面板上有记录：14C 在 02:09 到 02:13 解开过安全带。",
+      mate:"14D 的老先生凑过来压低声音说了几句，又把一张写在餐巾纸上的纸条塞给你。",
+      lena:"「他上个月刚把我告了，说 Prism 的设计是他的。」Lena 把法院文件递给你。"},
+    roleShort:"Lena 的前联合创始人", stress:"紧张度", evidence:"证据（点一下，放到他的小桌板上）", ask:"问", call:"指认",
+    shownN:n=>`${n} / 4 已出示`, bpm:(b,d)=>`♥ ${b} 次/分`+(d>0?`  ▲ 升 ${d}`:d<0?`  ▼ 降 ${-d}`:""),
+    left:n=>`还剩 ${n} 次提问`, offNote:" · 全程不联网",
+    ph:"问 Marcus 任何问题", shown:"已出示", stampTxt:"破绽！",
+    arriving:"Marcus 正被带过来", thinking:"Marcus 在想", waited:s=>`已等 ${s} 秒`, genBy:sp=>`这台手机上实时生成 · ${sp} tok/s`, genPlain:"",
+    youShow:t=>`出示：${t}`, logBtn:"对话记录", logTitle:"对话记录", close:"关闭", you:"你", sysOut:"这是最后一个问题了，指认吧。",
+    chips:["02:05 你在哪？","你为什么站起来？","你和 Lena 什么关系？","耳机盒给我看看","芯片是不是你拿的？"],
+    callTitle:"指认", qWhere:"芯片在哪？", qWhy:"他为什么拿走？", lock:"确定", back:"继续问",
+    where:["在行李架上他的外套里","在他的耳机盒里","交给了空乘","没人拿走"],
+    why:["卖给竞争对手","证明设计是他的","Lena 雇他骗保","拿错了"],
+    win:"结案。", half:"指认正确，但他没认罪。", lose:"指认错误。他在成田机场走了。",
+    truth:"凌晨 2:09，Marcus 把芯片藏进了耳机盒。去年 Lena 把他挤出了公司，他想拿芯片去做鉴定，证明设计是他的。",
+    sQ:"次提问", sConf:"认罪", yes:"是", no:"否",
+    sTok:"个 token 在手机上生成", sSpeed:"平均 tok/s", sMem:"内存峰值", sCost:"云端费用", sNet:"网络",
+    netOff:"全程离线", netMixed:"中途联网", again:"再玩一次",
+    noModelT:"这台手机上还没有 Edge0-35B。", noModelB:"用 <code>tests/platform/android_push.py</code> 推送模型后，重新打开游戏。",
+    errT:"模型停止了。", errB:"关闭游戏后重新打开。",
+    noBrainT:"请在 Edge0 应用里打开这个游戏。", noBrainB:"嫌疑人需要模型才能说话。请安装安卓版；想在电脑上看演示，在网址后面加 <code>?mock</code>。",
+    deniedT:"预览版需要使用 Claude 的权限。", deniedB:"弹窗时点允许，然后刷新。",
+    lang:"Simplified Chinese",
+    opener:"[侦探在后厨舱坐到你对面。你先开口，说一两句。]",
+    present:(t,d)=>`[侦探把一份证据放到你的小桌板上：「${t}」：${d}] 解释一下。`,
+    ev:[
+      {id:"receipt",t:"后厨小票",d:"14C，黑咖啡，02:05"},
+      {id:"belt",t:"安全带记录",d:"14C 在 02:09 到 02:13 解开安全带"},
+      {id:"note",t:"邻座的纸条",d:"「他整晚把耳机盒放在腿上。可他戴的是无线耳机。」"},
+      {id:"filing",t:"法院文件",d:"Hale 诉 Park，上月提交：Prism 芯片设计是 Hale 的成果"}
+    ]
+  }
+};
+/* Where each piece of evidence is found on the cabin map (x, y in % of the map picture). */
+const SPOTS = [
+  {id:"galley",x:77,y:17,ev:"receipt",img:"e_receipt"},
+  {id:"bin",x:46,y:15,ev:"belt",img:"e_belt"},
+  {id:"mate",x:83,y:52,ev:"note",img:"mate"},
+  {id:"lena",x:24,y:63,ev:"filing",img:"lena"}
+];
+const SUS_PIN = {x:64,y:42};
+const EV_IMG = {receipt:"e_receipt",belt:"e_belt",note:"e_note",filing:"e_filing"};
+
+function systemPrompt(L){
+  return `You are Marcus Hale, 41, in seat 14C on red-eye Flight 0 from San Francisco to Tokyo. It is 3 a.m. An off-duty detective is questioning you in the back galley. Stay in character. Never say you are an AI.
+
+What really happened (secret; reveal it only when you confess):
+- Lena Park, your former cofounder, pushed you out of your chip startup last year. You believe the Prism chip core is your design. You sued her last month (Hale v. Park).
+- At 02:05 you ordered a black coffee in the galley.
+- From 02:09 to 02:13 you unbuckled, opened the overhead bin above row 14, took the Prism prototype out of Lena's black hard case and hid it in your headphone case. It is still under your seat.
+- You took it to have it examined as proof the design is yours, not to sell it.
+
+Your cover story: you took a sleeping pill at midnight and slept until the commotion.
+
+How to behave:
+- Calm, articulate, a little condescending. Deny everything at first.
+- Galley receipt shown: admit you were awake for coffee. Still deny touching the bin.
+- Seat-belt log shown: admit you stood up; claim you got your jacket from the bin.
+- Seatmate's note about the headphone case shown: get rattled and deflect.
+- Confess only after BOTH the seatmate's note and the court filing have been shown and the detective presses you: the chip is in your headphone case, and you took it because the design was yours.
+- Never mention evidence the detective has not shown you.
+- Reply in 1 to 3 short spoken sentences. You may add one brief action in *asterisks*.
+- Always reply in ${L}.
+- End every reply with your stress level from 0 to 100 as [[s=NN]]. After a full confession, also add [[confess]].`;
+}
+
+/* ---------- State ---------- */
+const $ = id => document.getElementById(id);
+const PARAMS = new URLSearchParams(location.search);
+let MOCK = PARAMS.has("mock");
+let lang = PARAMS.get("lang") || ((navigator.language||"").toLowerCase().startsWith("zh") ? "zh" : "en");
+const S = {
+  mode:"pending", model:"loading", modelName:"Edge0-35B", history:[], asked:0, shown:new Set(), found:new Set(),
+  stress:[], confessed:false, busy:false, opener:null, wentOnline:false, log:[], usedChips:new Set(),
+  tokens:0, speeds:[], memNow:null, memPeak:0, phase:"title", probe:null, nativeNet:null, timer:null, lastDelta:0
+};
+const t = k => T[lang][k];
+
+/* ---------- Network state ----------
+   navigator.onLine stays true inside the Android WebView with airplane mode on, so it is not trusted alone.
+   Order of trust: a flag from the native side (Edge0Bridge.onNetwork or Edge0Native.isOffline), then a real
+   connection attempt, then navigator.onLine. */
+function isOffline(){
+  if (MOCK) return true;
+  if (S.nativeNet!==null) return S.nativeNet;
+  if (!navigator.onLine) return true;
+  return S.probe===false;
+}
+function probeNet(){
+  if (MOCK || S.mode!=="native") return;
+  try { if (typeof Edge0Native.isOffline==="function"){ S.nativeNet=!!Edge0Native.isOffline(); netChanged(); return; } } catch(e){}
+  if (!navigator.onLine){ S.probe=false; netChanged(); return; }
+  const one = url => { const c=new AbortController(); const k=setTimeout(()=>c.abort(),2500);
+    return fetch(url+"?"+Date.now(),{mode:"no-cors",cache:"no-store",signal:c.signal}).finally(()=>clearTimeout(k)); };
+  Promise.any([one("https://connectivitycheck.gstatic.com/generate_204"),one("https://www.baidu.com/favicon.ico")])
+    .then(()=>{S.probe=true;},()=>{S.probe=false;}).then(netChanged);
+}
+function netChanged(){ if(!isOffline() && S.phase!=="title") S.wentOnline=true; renderPanel(); if(S.phase==="title") renderTitle(); }
+
+/* ---------- Brain adapters ---------- */
+const Brain = {
+  sample:null, pending:new Map(), seq:0,
+  async init(){
+    if (MOCK && !window.Edge0Native) installMock();
+    if (window.Edge0Native){
+      S.mode="native"; S.model="loading"; renderAll();
+      window.Edge0Bridge = {
+        onStatus:p=>{ S.model=p.state; if(p.model) S.modelName=p.model; if(p.state==="ready") maybeOpen(); renderAll(); },
+        onToken:p=>{ const c=Brain.pending.get(p.id); if(c){ c.text+=p.text; c.onText(c.text);} },
+        onDone:p=>{ const c=Brain.pending.get(p.id); if(!c) return; Brain.pending.delete(p.id);
+          if (p.error || p.stateValid===false) c.reject(new Error(p.error||"state")); else c.resolve({text:c.text,metrics:p.metrics||{}}); },
+        onMemory:p=>{ S.memNow=p.physicalBytes||p.residentBytes||null; S.memPeak=Math.max(S.memPeak,p.peakBytes||0,S.memNow||0); renderPanel(); },
+        onNetwork:p=>{ S.nativeNet=!!p.offline; netChanged(); }
+      };
+      Edge0Native.load();
+      probeNet(); setInterval(()=>{ if(S.phase==="title") probeNet(); },4000);
+      return;
+    }
+    S.mode="pending"; renderAll();
+    for (let i=0; i<30 && !(window.claude && window.claude.use) && !window.Edge0Native; i++) await new Promise(r=>setTimeout(r,100));
+    if (window.Edge0Native) return this.init();
+    if (window.claude && claude.use){
+      S.mode="preview"; S.model="loading"; renderAll();
+      try { this.sample = await claude.use("sample"); } catch(e){ this.sample=null; }
+      S.model = this.sample ? "ready" : "none"; renderAll(); if (this.sample) maybeOpen();
+      return;
+    }
+    // Opened as a plain web page (no phone app, no preview host): fall back to the scripted demo, clearly labelled.
+    MOCK=true; installMock(); return this.init();
+  },
+  generate(messages,onText){
+    if (S.mode==="native"){
+      const id=String(++this.seq);
+      return new Promise((resolve,reject)=>{
+        this.pending.set(id,{text:"",onText,resolve,reject});
+        Edge0Native.generate(id, JSON.stringify({messages, maxTokens:110, temperature:0.7}));
+      });
+    }
+    const [sys,...rest]=messages;
+    const input = rest.map((m,i)=>({role:m.role, content:i===0 ? `INSTRUCTIONS\n${sys.content}\n\n---\n${m.content}` : m.content}));
+    return this.sample(input,{cache:false, modelTier:"quick", onText:({text})=>onText(text)}).then(r=>({text:r.text,metrics:{}}));
+  },
+  reset(){ if (S.mode==="native") Edge0Native.reset(); }
+};
+
+/* Scripted stand-in for the model, only with ?mock in the address. For looking at the screens on a computer. */
+function installMock(){
+  const R = {
+    zh:{open:"这么晚把我叫过来，最好是有正事。我吃了安眠药，午夜就睡了。[[s=18]]",
+      receipt:"好吧，02:05 我是醒着，去后厨舱点了杯黑咖啡。但我没碰过行李架。[[s=36]]",
+      belt:"……我只是站起来，去行李架拿外套。*他把耳机盒往腿内侧挪了挪。*[[s=58]]",
+      note:"那位老先生眼神不好。*他擦了下额头* 耳机盒就是个耳机盒，跟这事没关系。[[s=76]]",
+      filing:"那是我和 Lena 之间的事，法院会判。这跟芯片丢了有什么关系？[[s=64]]",
+      both:"你们……你们凭什么翻我的东西。*他把耳机盒抱到胸前* 我没什么可说的。[[s=88]]",
+      confess:"……在耳机盒里。*他打开盒子，推到小桌板上* 那个设计本来就是我的，我只想拿去做鉴定，证明这一点。[[s=96]][[confess]]",
+      any:["我说过了，我一直在睡觉。[[s=+3]]","你可以去问空乘，我没什么好隐瞒的。[[s=+4]]","这个问题和丢东西有关系吗？*他看了一眼舷窗* [[s=+5]]"]},
+    en:{open:"This had better be important. I took a sleeping pill at midnight and I was out.[[s=18]]",
+      receipt:"Fine. I was up at 2:05 for a black coffee. I never touched that bin.[[s=36]]",
+      belt:"I stood up to get my jacket from the bin. That's all. *He slides the headphone case closer to his leg.*[[s=58]]",
+      note:"The old man can barely see. *He wipes his forehead.* It's a headphone case. It has nothing to do with this.[[s=76]]",
+      filing:"That's between me and Lena, and a court will settle it. What does it have to do with a missing chip?[[s=64]]",
+      both:"You have no right to go through my things. *He pulls the case to his chest.* I have nothing more to say.[[s=88]]",
+      confess:"...It's in the headphone case. *He opens it and pushes it across the tray.* The design was mine. I only wanted it examined to prove that.[[s=96]][[confess]]",
+      any:["I told you, I was asleep.[[s=+3]]","Ask the crew. I have nothing to hide.[[s=+4]]","What does that have to do with anything? *He glances at the window.* [[s=+5]]"]}
+  };
+  let n=0, last=18;
+  const delay = +(PARAMS.get("delay")||1400);
+  window.Edge0Native = {
+    load(){ setTimeout(()=>Edge0Bridge.onStatus({state:"ready",model:"Edge0-35B"}),300); },
+    reset(){ n=0; last=18; },
+    generate(id, json){
+      const msgs = JSON.parse(json).messages, u = msgs[msgs.length-1].content, r = R[lang];
+      const both = S.shown.has("note") && S.shown.has("filing");
+      let out;
+      if (msgs.length<=2) out=r.open;
+      else if (/^\[/.test(u)){ const e=T[lang].ev.find(e=>u.includes(e.t)); out = (both && (e.id==="note"||e.id==="filing")) ? r.both : r[e.id]; }
+      else if (both) out=r.confess;
+      else out=r.any[n++%r.any.length];
+      out = out.replace(/\[\[s=\+(\d+)\]\]/,(m,d)=>`[[s=${Math.min(99,last+ +d)}]]`);
+      last = +(out.match(/s=(\d+)/)||[0,last])[1];
+      const parts = out.match(/[\s\S]{1,3}/g); let i=0;
+      setTimeout(function tick(){
+        if (i<parts.length){ Edge0Bridge.onToken({id,text:parts[i++]}); setTimeout(tick,55); }
+        else { Edge0Bridge.onMemory({physicalBytes:3.33e9,peakBytes:3.33e9});
+          Edge0Bridge.onDone({id,metrics:{generatedCount:Math.round(out.length/1.6),decodeTokensPerSecond:5.2+Math.random()*.4,memoryPeakBytes:3.33e9}}); }
+      }, delay);
+    }
+  };
+}
+
+/* ---------- Text helpers ---------- */
+function visible(raw){
+  let s = raw.replace(/\[\[[\s\S]*$/,"");
+  s = s.replace(/^\s*(Marcus( Hale)?|马库斯)\s*[:：]\s*/i,"");
+  return s.trim();
+}
+function parseTags(raw){
+  const m = raw.match(/\[\[\s*s(?:tress)?\s*=\s*(\d{1,3})/i);
+  return { stress: m ? Math.min(100,+m[1]) : null, confess: /\[\[\s*confess/i.test(raw) };
+}
+function renderSpeech(el, text, caret){
+  el.textContent="";
+  text.split(/(\*[^*]+\*)/).forEach(part=>{
+    if(!part) return;
+    if(/^\*[^*]+\*$/.test(part)){ const a=document.createElement("span"); a.className="act"; a.textContent=part.slice(1,-1); el.appendChild(a); }
+    else el.appendChild(document.createTextNode(part));
+  });
+  if (caret){ const c=document.createElement("span"); c.className="caret"; el.appendChild(c); }
+  el.scrollTop=el.scrollHeight;
+}
+const ev = id => t("ev").find(e=>e.id===id);
+const curStress = () => S.stress.length ? S.stress[S.stress.length-1] : null;
+
+/* ---------- Rendering ---------- */
+const ICON = {
+  plane:'<svg viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>',
+  chip:'<svg viewBox="0 0 24 24"><path d="M9 2h2v2h2V2h2v2h2a2 2 0 0 1 2 2v2h2v2h-2v2h2v2h-2v2h2v2h-2a2 2 0 0 1-2 2h-2v2h-2v-2h-2v2H9v-2H7a2 2 0 0 1-2-2v-2H3v-2h2v-2H3v-2h2V8H3V6h2a2 2 0 0 1 2-2h2zm-1 6v8h8V8z"/></svg>',
+  bolt:'<svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
+  cloud:'<svg viewBox="0 0 24 24"><path d="M6.5 19a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 17.6 9.1 5 5 0 0 1 17 19zM3 3l18 18-1.4 1.4L1.6 4.4z"/></svg>'
+};
+const gb = b => b ? (b/1073741824).toFixed(2)+" GB" : "–";
+function renderPanel(){
+  const p=$("panel");
+  if (S.mode==="pending"||S.mode==="none"){ p.className="panel"; p.innerHTML=""; return; }
+  if (S.mode==="preview" || MOCK){ p.className="panel single"; p.innerHTML=`<div class="cell"><span></span></div>`; p.querySelector("span").textContent=t(MOCK?"stMock":"stPreview"); return; }
+  p.className="panel";
+  const off = isOffline();
+  const sp = S.speeds.length ? S.speeds[S.speeds.length-1] : null;
+  const cells = [
+    [ICON.plane, off ? (lang==="zh"?"离线":"Offline") : (lang==="zh"?"在线":"Online"), off],
+    [ICON.chip, gb(S.memNow), !!S.memNow],
+    [ICON.bolt, sp ? sp.toFixed(1)+" tok/s" : "– tok/s", !!sp],
+    [ICON.cloud, "$0.00", true]
+  ];
+  p.innerHTML = cells.map(([ic,txt,lit])=>`<div class="cell${lit?" lit":""}">${ic}<span>${txt}</span></div>`).join("");
+}
+function renderTags(){
+  const key = MOCK ? "runMock" : S.mode==="preview" ? "runPreview" : S.busy ? "runWait" : "runOn";
+  ["mapTag","roomTag"].forEach(id=>{ const el=$(id); el.classList.toggle("wait",S.busy); el.lastElementChild.textContent=t(key); });
+}
+function renderTexts(){
+  document.documentElement.lang = lang==="zh"?"zh-CN":"en";
+  document.querySelectorAll("[data-t]").forEach(el=>{ const v=t(el.dataset.t); if(typeof v==="string") el.textContent=v; });
+  $("langBtn").textContent=t("langName");
+  $("q").placeholder=t("ph");
+  renderMap(); renderRoom();
+}
+function renderTitle(){
+  const off=isOffline();
+  $("toggle").classList.toggle("on", off);
+  const st=$("titleStatus"); st.textContent="";
+  const lines=[];
+  if (MOCK){ lines.push(t("stMock")); }
+  else if (S.mode==="native"){
+    lines.push(off ? t("stOffline") : t("stOnline"));
+    lines.push(S.model==="ready" ? t("stReady") : t("stLoading"));
+  } else if (S.mode==="preview"){ lines.push(S.model==="ready" ? t("stPreview") : t("stConnecting")); }
+  else lines.push(t("stConnecting"));
+  lines.forEach((l,i)=>{ const b=document.createElement(i===0?"b":"span"); b.textContent=l; st.appendChild(b); if(i<lines.length-1) st.appendChild(document.createElement("br")); });
+  const needOffline = S.mode==="native" && !off;
+  $("boardBtn").disabled = needOffline || S.model!=="ready";
+  $("anywayBtn").hidden = !(needOffline && S.model==="ready");
+}
+function renderMap(){
+  const w=$("mapwrap"); w.querySelectorAll(".pin").forEach(p=>p.remove());
+  SPOTS.forEach(s=>{
+    const b=document.createElement("button"); b.type="button"; b.className="pin"+(S.found.has(s.ev)?" done":"");
+    b.style.left=s.x+"%"; b.style.top=s.y+"%";
+    const l=document.createElement("b"); l.textContent=(S.found.has(s.ev)?"✓ ":"")+t("pins")[s.id]; b.append(l,document.createElement("i"));
+    b.addEventListener("click",()=>openFind(s)); w.appendChild(b);
+  });
+  const m=document.createElement("button"); m.type="button"; m.className="pin sus"; m.style.left=SUS_PIN.x+"%"; m.style.top=SUS_PIN.y+"%";
+  const l=document.createElement("b"); l.textContent=t("susPin")(curStress()); m.append(l,document.createElement("i"));
+  m.addEventListener("click",()=>goRoom()); w.appendChild(m);
+  $("mapHint").innerHTML=t("hint")(S.found.size);
+  const box=$("slots"); box.textContent="";
+  t("ev").forEach(e=>{
+    const got=S.found.has(e.id), d=document.createElement("div"); d.className="slot"+(got?" got":"");
+    const im=document.createElement("img"); im.src=`img/${EV_IMG[e.id]}.jpg`; im.alt="";
+    const sp=document.createElement("span"); sp.textContent=got?e.t:t("notFound"); d.append(im,sp); box.appendChild(d);
+  });
+  renderTags();
+}
+function renderTickets(){
+  const box=$("tickets"); box.textContent="";
+  t("ev").forEach(e=>{
+    if (!S.found.has(e.id)){ const d=document.createElement("button"); d.type="button"; d.className="t none"; d.textContent="? "+t("notFound"); d.addEventListener("click",()=>show("map")); box.appendChild(d); return; }
+    const b=document.createElement("button"); b.type="button"; b.className="t"+(S.shown.has(e.id)?" used":""); b.dataset.stamp=t("shown");
+    const im=document.createElement("img"); im.src=`img/${EV_IMG[e.id]}.jpg`; im.alt="";
+    const h=document.createElement("b"); h.textContent=e.t; const d=document.createElement("span"); d.textContent=e.d;
+    b.append(im,h,d);
+    b.disabled = S.busy || S.shown.has(e.id) || S.asked>=MAX_Q;
+    b.addEventListener("click",()=>present(e));
+    box.appendChild(b);
+  });
+  $("shownCount").textContent=t("shownN")(S.shown.size);
+}
+function renderChips(){
+  const box=$("chips"); box.textContent="";
+  t("chips").forEach((c,i)=>{ if(S.usedChips.has(i)) return;
+    const b=document.createElement("button"); b.type="button"; b.textContent=c; b.disabled=S.busy||S.asked>=MAX_Q;
+    b.addEventListener("click",()=>{ S.usedChips.add(i); ask(c); }); box.appendChild(b); });
+}
+function renderStress(){
+  const v=curStress();
+  $("stressVal").textContent = v===null?"–":String(v);
+  const s=v===null?15:v;
+  $("bpm").textContent = t("bpm")(Math.round(64+s*0.62), S.lastDelta);
+  $("meter").style.setProperty("--beat",(1.9-s*0.012).toFixed(2)+"s");
+  const face = S.confessed ? 5 : s<30 ? 1 : s<50 ? 2 : s<70 ? 3 : 4;
+  document.querySelectorAll("#stage img").forEach(im=>im.classList.toggle("on", +im.dataset.m===face));
+}
+function renderCompose(){
+  const done = S.asked>=MAX_Q;
+  $("q").disabled = S.busy || done;
+  $("askBtn").disabled = S.busy || done;
+  $("callBtn").disabled = S.busy || S.history.length<3;
+  $("left").textContent = t("left")(MAX_Q-S.asked) + (S.mode==="native" && !MOCK && !S.wentOnline ? t("offNote") : "");
+  renderTickets(); renderChips(); renderTags();
+}
+function renderRoom(){ renderStress(); renderCompose(); }
+function renderAll(){
+  renderPanel();
+  if (S.phase==="title") renderTitle();
+  if (S.model==="missing") return notice(t("noModelT"),t("noModelB"));
+  if (S.model==="error") return notice(t("errT"),t("errB"));
+  if (S.mode==="none") return notice(t("noBrainT"),t("noBrainB"));
+  if (S.mode==="preview" && S.model==="none") return notice(t("deniedT"),t("deniedB"));
+  if (S.phase==="notice"){ show("title"); renderTitle(); }
+}
+function show(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id)); S.phase=id;
+  if (id==="map") renderMap();
+  if (id==="room") renderRoom();
+}
+function notice(title,body){ $("nTitle").textContent=title; $("nBody").innerHTML=body; show("notice"); }
+
+/* ---------- Cabin search ---------- */
+function openFind(s){
+  const e=ev(s.ev);
+  $("findImg").src=`img/${s.img}.jpg`; $("findText").textContent=t("find")[s.id];
+  $("gainImg").src=`img/${EV_IMG[s.ev]}.jpg`; $("gainT").textContent=e.t; $("gainD").textContent=e.d;
+  S.found.add(s.ev); $("find").classList.add("on");
+}
+function closeFind(){ $("find").classList.remove("on"); renderMap(); }
+function goRoom(){ show("room"); maybeOpen(); }
+
+/* ---------- Turns ---------- */
+function newGame(){
+  S.history=[{role:"system",content:systemPrompt(t("lang"))}];
+  S.asked=0; S.shown=new Set(); S.found=new Set(); S.stress=[]; S.confessed=false; S.opener=null; S.log=[]; S.usedChips=new Set(); S.lastDelta=0;
+  S.tokens=0; S.speeds=[]; S.wentOnline=!isOffline();
+  $("meLine").textContent=""; $("bubbleText").textContent=""; $("bubbleMeta").textContent=""; renderStress();
+}
+function setThinking(on){
+  const b=$("bubbleText"); clearInterval(S.timer);
+  $("stage").classList.toggle("think",on);
+  if (!on){ b.classList.remove("thinking"); return; }
+  b.className="thinking"; b.textContent = S.history.length<=2 ? t("arriving") : t("thinking");
+  const t0=Date.now(); const tick=()=>{ $("bubbleMeta").textContent=t("waited")(Math.round((Date.now()-t0)/1000)); };
+  tick(); S.timer=setInterval(tick,1000);
+}
+function flash(el){ el.classList.remove("on"); void el.offsetWidth; el.classList.add("on"); }
+function runTurn(userText){
+  S.history.push({role:"user",content:userText});
+  S.busy=true; setThinking(true); renderCompose();
+  let started=false;
+  return Brain.generate(S.history, raw=>{
+    const v=visible(raw); if(!v) return;
+    if(!started){ started=true; setThinking(false); }
+    renderSpeech($("bubbleText"),v,true);
+  }).then(({text,metrics})=>{
+    S.history.push({role:"assistant",content:text});
+    setThinking(false);
+    const tags=parseTags(text), prev=curStress();
+    const now = tags.stress!==null ? tags.stress : (prev===null?15:prev);
+    S.lastDelta = prev===null ? 0 : now-prev;
+    S.stress.push(now);
+    if(tags.confess) S.confessed=true;
+    const said=visible(text)||"…";
+    renderSpeech($("bubbleText"),said,false); S.log.push({k:"him",text:said});
+    if(metrics.generatedCount) S.tokens+=metrics.generatedCount;
+    if(metrics.decodeTokensPerSecond) S.speeds.push(metrics.decodeTokensPerSecond);
+    if(metrics.memoryPeakBytes) S.memPeak=Math.max(S.memPeak,metrics.memoryPeakBytes);
+    $("bubbleMeta").textContent = (S.mode==="native" && !MOCK && metrics.decodeTokensPerSecond) ? t("genBy")(metrics.decodeTokensPerSecond.toFixed(1)) : "";
+    S.busy=false; renderStress(); renderCompose(); renderPanel();
+    if (S.phase==="map") renderMap();
+    if (S.lastDelta>=12 || tags.confess){ flash($("stamp")); const st=$("stage"); st.classList.add("hit"); setTimeout(()=>st.classList.remove("hit"),520); }
+    if (S.asked>=MAX_Q && S.history.length>2){ S.log.push({k:"sys",text:t("sysOut")}); if(S.phase==="room") openSheet(); }
+  }).catch(err=>{
+    clearInterval(S.timer); S.busy=false; S.model="error"; renderAll();
+  });
+}
+function maybeOpen(){
+  // Start the suspect's opening line while the player reads the case file and searches the cabin: it hides the first prefill.
+  if (S.model!=="ready" || S.opener || !(S.phase==="brief"||S.phase==="map"||S.phase==="room")) return;
+  S.opener = runTurn(t("opener"));
+}
+function ask(text){
+  if(S.busy || S.asked>=MAX_Q) return;
+  S.asked++; $("meLine").textContent=text; S.log.push({k:"me",text}); runTurn(text);
+}
+function present(e){
+  if(S.busy || S.asked>=MAX_Q || S.shown.has(e.id)) return;
+  S.asked++; S.shown.add(e.id);
+  const label=t("youShow")(e.t); $("meLine").textContent=label; S.log.push({k:"me",text:label+"（"+e.d+"）"});
+  const sl=$("slam"); sl.firstElementChild.src=`img/${EV_IMG[e.id]}.jpg`; sl.lastElementChild.textContent=e.t; flash(sl);
+  runTurn(t("present")(e.t,e.d));
+}
+
+/* ---------- Transcript ---------- */
+function openLog(){
+  const box=$("logBody"); box.textContent="";
+  S.log.forEach(l=>{ const d=document.createElement("div"); d.className="logline "+l.k;
+    if(l.k!=="sys"){ const s=document.createElement("small"); s.textContent=l.k==="me"?t("you"):"Marcus"; d.appendChild(s); }
+    const p=document.createElement("div"); if(l.k==="him") renderSpeech(p,l.text,false); else p.textContent=l.text; d.appendChild(p); box.appendChild(d); });
+  $("logSheet").classList.add("on"); box.parentElement.scrollTop=box.parentElement.scrollHeight;
+}
+
+/* ---------- Accusation ---------- */
+function buildOptions(){
+  [["optWhere","where","w"],["optWhy","why","y"]].forEach(([box,key,name])=>{
+    const el=$(box); el.textContent="";
+    t(key).forEach((txt,i)=>{
+      const l=document.createElement("label"); l.className="opt";
+      const r=document.createElement("input"); r.type="radio"; r.name=name; r.value=i;
+      r.addEventListener("change",()=>{ $("lockBtn").disabled=!(document.querySelector('input[name=w]:checked')&&document.querySelector('input[name=y]:checked')); });
+      l.append(r,document.createTextNode(txt)); el.appendChild(l);
+    });
+  });
+  $("lockBtn").disabled=true;
+}
+function openSheet(){ buildOptions(); $("sheet").classList.add("on"); }
+function closeSheet(){ $("sheet").classList.remove("on"); }
+function verdict(w,y){
+  closeSheet();
+  const right = w===1 && y===1;
+  const title = right ? (S.confessed ? t("win") : t("half")) : t("lose");
+  $("vImg").src = right ? "img/end_win.jpg" : "img/end_lose.jpg";
+  $("vTitle").textContent=title; $("vTitle").className="v-title"+(right?" win":"");
+  $("vTruth").textContent=t("truth");
+  const stats=[[String(S.asked),t("sQ")],[S.confessed?t("yes"):t("no"),t("sConf")]];
+  if (S.mode==="native" && !MOCK){
+    const avg=S.speeds.length?(S.speeds.reduce((a,b)=>a+b,0)/S.speeds.length).toFixed(1):"–";
+    stats.push([S.wentOnline?t("netMixed"):t("netOff"),t("sNet")],[String(S.tokens),t("sTok")],[avg,t("sSpeed")],[gb(S.memPeak),t("sMem")],["$0.00",t("sCost"),true]);
+  }
+  const box=$("stats"); box.textContent="";
+  stats.forEach(([v,l,hero])=>{ const d=document.createElement("div"); d.className="stat"+(hero?" hero":""); const b=document.createElement("b"); b.textContent=v; const s=document.createElement("span"); s.textContent=l; d.append(b,s); box.appendChild(d); });
+  const rem=stats.length%3; if (rem) box.lastChild.style.gridColumn=`span ${4-rem}`;
+  show("verdict");
+}
+
+/* ---------- Wiring ---------- */
+$("langBtn").addEventListener("click",()=>{ lang = lang==="en"?"zh":"en"; renderTexts(); renderAll(); });
+$("boardBtn").addEventListener("click",()=>{ newGame(); show("brief"); maybeOpen(); });
+$("anywayBtn").addEventListener("click",()=>{ newGame(); show("brief"); maybeOpen(); });
+$("startBtn").addEventListener("click",()=>{ show("map"); maybeOpen(); });
+$("toRoom").addEventListener("click",goRoom);
+$("backMap").addEventListener("click",()=>show("map"));
+$("findOk").addEventListener("click",closeFind);
+$("compose").addEventListener("submit",e=>{ e.preventDefault(); const v=$("q").value.trim(); if(!v) return; $("q").value=""; $("q").blur(); ask(v); });
+$("callBtn").addEventListener("click",openSheet);
+$("backBtn").addEventListener("click",closeSheet);
+$("logBtn").addEventListener("click",openLog);
+$("logClose").addEventListener("click",()=>$("logSheet").classList.remove("on"));
+$("accuse").addEventListener("submit",e=>{ e.preventDefault(); const w=document.querySelector('input[name=w]:checked'), y=document.querySelector('input[name=y]:checked'); if(w&&y) verdict(+w.value,+y.value); });
+$("againBtn").addEventListener("click",()=>{ Brain.reset(); show("title"); renderTitle(); });
+addEventListener("online",()=>{ probeNet(); netChanged(); }); addEventListener("offline",()=>{ S.probe=false; netChanged(); });
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden) probeNet(); });
+["m2","m3","m4","m5","map","mate","e_receipt","e_belt","e_note","e_filing","end_win","end_lose"].forEach(n=>{ const i=new Image(); i.src=`img/${n}.jpg`; });
+
+renderTexts(); renderStress(); renderAll();
+Brain.init();
+</script>
+</body>
+</html>

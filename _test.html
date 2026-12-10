@@ -1,0 +1,23 @@
+<!DOCTYPE html><html><body style="margin:0;overflow:hidden;background:#000">
+<iframe id="f" style="border:0;width:390px;height:844px;display:block"></iframe>
+<script>
+const sc=new URLSearchParams(location.search).get("s")||"title";
+const f=document.getElementById("f"); f.src="game/index.html?mock&lang=zh&delay=150";
+const w=ms=>new Promise(r=>setTimeout(r,ms));
+f.onload=async()=>{const d=f.contentDocument, c=id=>d.getElementById(id).click();
+  const pin=i=>d.querySelectorAll(".pin")[i].click(); const tix=i=>d.querySelectorAll("#tickets .t")[i].click();
+  window.onerror=null; f.contentWindow.onerror=(m,s,l)=>{document.title="ERR "+m+" @"+l; const p=document.createElement("pre");p.style.cssText="position:fixed;top:0;left:0;background:red;color:#fff;z-index:9;font-size:12px";p.textContent=m+" @"+l;document.body.appendChild(p)};
+  await w(600); if(sc==="title")return;
+  c("boardBtn"); await w(200); if(sc==="brief")return;
+  c("startBtn"); await w(200); if(sc==="map0")return;
+  pin(0); await w(100); if(sc==="find")return; c("findOk"); pin(1); await w(50); c("findOk"); await w(900);
+  if(sc==="map")return;
+  pin(2); await w(50); c("findOk"); pin(3); await w(50); c("findOk"); await w(100);
+  c("toRoom"); await w(300); if(sc==="room0")return;
+  tix(0); await w(1500); tix(1); await w(sc==="room"?500:1500); if(sc==="room")return; if(sc==="room2"){return}
+  tix(2); await w(1500); tix(3); await w(1500); if(sc==="room4")return;
+  d.querySelectorAll("#chips button")[0].click(); await w(2500); if(sc==="confess")return;
+  c("callBtn"); await w(100); if(sc==="accuse")return;
+  d.querySelectorAll('input[name=w]')[sc==="lose"?0:1].click(); d.querySelectorAll('input[name=y]')[1].click(); c("lockBtn"); await w(200);
+};
+</script></body></html>
