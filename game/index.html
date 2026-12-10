@@ -97,7 +97,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--sign);outline-o
 .card>img{display:block;width:100%;aspect-ratio:1.25;object-fit:cover;object-position:center 22%}
 .card .tx{padding:14px 16px 16px}
 .card .tx p{font:16.5px/1.5 var(--voice);color:#EDEBF8}
-.gain{display:flex;align-items:center;gap:10px;margin:12px 0 14px;padding:8px;border-radius:10px;background:var(--paper);color:var(--pink)}
+.gain{display:flex;align-items:center;gap:10px;margin:10px 0 0;padding:8px;border-radius:10px;background:var(--paper);color:var(--pink)}
 .gain img{width:54px;height:54px;border-radius:6px;object-fit:cover;flex:none}
 .gain small{display:block;font-size:11px;color:#B0562A;font-weight:700}
 .gain b{display:block;font-size:15px}.gain span{font-size:12px;color:#4A5070}
@@ -191,6 +191,16 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--sign);outline-o
 .logline.sys{color:var(--dim);font-size:12.5px}
 .logline small{display:block;font:700 11px var(--ui);color:var(--dim)}
 
+.gain.clue{background:#E9E4FF}.gain.clue small{color:#5A3FD0}
+.bh{margin:18px 0 8px;font:700 12px var(--ui);color:var(--sign);letter-spacing:.08em}
+.tl{display:flex;gap:12px;padding:7px 0;border-left:2px solid var(--bulk2);margin-left:5px;padding-left:14px;position:relative;font-size:14.5px}
+.tl::before{content:"";position:absolute;left:-6px;top:13px;width:10px;height:10px;border-radius:50%;background:var(--sign)}
+.tl b{flex:none;width:92px;font:700 14px var(--cond);color:var(--sign)}
+.tl.off{color:#6B7099}.tl.off::before{background:#4A5280}.tl.off b{color:#6B7099}
+.bitem{display:flex;gap:10px;align-items:center;padding:8px;border-radius:10px;background:rgba(18,22,46,.6);margin-bottom:6px}
+.bitem img{width:46px;height:46px;border-radius:6px;object-fit:cover;flex:none}
+.bitem b{display:block;font-size:14.5px}.bitem span{font-size:12.5px;color:var(--dim)}
+.bitem em{margin-left:auto;flex:none;font-style:normal;font-size:11px;font-weight:700;color:var(--red);border:1.5px solid var(--red);padding:0 4px;border-radius:3px}
 /* Verdict */
 #verdict .box{position:absolute;left:0;right:0;bottom:0;padding:0 22px 26px;max-height:100%;overflow:auto}
 .v-title{font:900 40px/1 var(--ui);text-shadow:0 4px 20px rgba(0,0,0,.7)}
@@ -241,7 +251,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--sign);outline-o
     <span class="runtag" id="mapTag"><i></i><span></span></span>
     <div class="clock"><b>03:04</b><span data-t="toLand"></span></div>
     <div class="box">
-      <p class="maphint" id="mapHint"></p>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px"><p class="maphint" id="mapHint" style="margin:0"></p><button class="backmap" id="boardMap" type="button" data-t="caseBoard" style="flex:none"></button></div>
       <div class="slots" id="slots"></div>
       <button class="cta" id="toRoom" data-t="toRoom"></button>
     </div>
@@ -253,7 +263,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--sign);outline-o
     </div>
     <div class="hud">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-        <button class="backmap" id="backMap" data-t="backMap"></button>
+        <span style="display:flex;gap:6px"><button class="backmap" id="backMap" data-t="backMap"></button><button class="backmap" id="boardRoom" type="button" data-t="caseBoard"></button></span>
         <span class="runtag" id="roomTag"><i></i><span></span></span>
       </div>
       <div class="hudrow">
@@ -296,8 +306,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--sign);outline-o
   <section class="screen notice" id="notice"><h2 id="nTitle"></h2><p id="nBody"></p></section>
 
   <div class="modal" id="find"><div class="card"><img id="findImg" alt=""><div class="tx"><p id="findText"></p>
-    <div class="gain"><img id="gainImg" alt=""><div><small data-t="gain"></small><b id="gainT"></b><span id="gainD"></span></div></div>
-    <button class="cta" id="findOk" data-t="findOk"></button></div></div></div>
+    <div id="gains"></div>
+    <button class="cta" id="findOk" style="margin-top:14px"></button></div></div></div>
 
   <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
     <form class="sheet-body" id="accuse">
@@ -306,6 +316,9 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--sign);outline-o
       <div class="q"><p data-t="qWhy"></p><div id="optWhy"></div></div>
       <div class="sheet-actions"><button class="cta" type="submit" id="lockBtn" data-t="lock" disabled></button><button type="button" class="link" id="backBtn" data-t="back"></button></div>
     </form>
+  </div>
+  <div class="sheet" id="boardSheet" role="dialog" aria-modal="true">
+    <div class="sheet-body"><div style="display:flex;justify-content:space-between;align-items:center"><h2 data-t="caseBoard"></h2><button class="link" id="boardClose" type="button" data-t="close"></button></div><div id="boardBody"></div></div>
   </div>
   <div class="sheet" id="logSheet" role="dialog" aria-modal="true">
     <div class="sheet-body"><div style="display:flex;justify-content:space-between;align-items:center"><h2 data-t="logTitle"></h2><button class="link" id="logClose" type="button" data-t="close"></button></div><div id="logBody"></div></div>
@@ -418,15 +431,52 @@ const T = {
     ]
   }
 };
-/* Where each piece of evidence is found on the cabin map (x, y in % of the map picture). */
+Object.assign(T.zh,{
+  hint:(n,c)=>(n===4&&c===2)?`证据和线索都找齐了，去审 14C。`:`点发光的位置去搜。证据 <b>${n} / 4</b>　线索 <b>${c} / 2</b>`,
+  pins:{galley:"☕ 后厨",crew:"🛎 空乘",bin:"🧳 14 排行李架",mate:"💬 邻座乘客",lena:"👩 失主 Lena"},
+  steps:{
+    galley:["后厨舱垃圾袋最上面有张小票：14C，黑咖啡，02:05。可他说自己午夜就睡了。"],
+    crew:["「02 点以后客舱很安静。我只记得 14C 那位先生起来过一次。」空乘指了指身后的面板。","乘务员面板上的记录：14C 在 02:09 到 02:13 解开过安全带。整整四分钟。"],
+    bin:["14 排上方的行李架里，Lena 的黑色硬壳箱敞开着，泡棉中间的凹槽是空的。","密码锁完好，没有撬过的痕迹。拿走芯片的人知道密码。"],
+    mate:["14D 的老先生把眼罩推到额头上，凑过来压低声音：「那个人一晚上都抱着个小盒子。」","他把一张写在餐巾纸上的纸条塞给你。"],
+    lena:["「他叫 Marcus，以前是我的合伙人。去年董事会把他请出了公司。」","「上个月他把我告了，说 Prism 的设计是他的。」她把法院文件递给你。","「箱子的密码是公司成立那天。除了我，只有他知道。」"]},
+  clues:{c_lock:{t:"锁没被撬",d:"箱子的密码锁完好，拿走芯片的人知道密码"},c_code:{t:"密码只有两个人知道",d:"密码是公司成立日，只有 Lena 和 Marcus 知道"}},
+  gain:"获得证据", gainClue:"获得线索", next:"继续", findOk:"收下",
+  caseBoard:"案情板", evTitle:"证据", tlTitle:"时间线", clueTitle:"线索", unknown:"？？？　还没查到", noClue:"还没有线索，去机舱里找。", grade:"评级",
+  tl:[["上个月","Hale 起诉 Park，称 Prism 的设计是他的","filing"],["00:00","Lena 确认芯片还在行李架上",null],["02:05","14C 在后厨点了一杯黑咖啡","receipt"],["02:09–02:13","14C 解开安全带，离开座位四分钟","belt"],["整晚","他把耳机盒放在腿上，戴的却是无线耳机","note"],["03:04","Lena 发现芯片不见了",null]],
+  chipQ:{sleep:"你几点睡的？",lena:"你和 Lena 什么关系？",chip:"芯片是不是你拿的？",coffee:"喝了黑咖啡还睡得着？",four:"那四分钟你在干什么？",jacket:"外套里有什么？",lock:"箱子的锁没被撬，你怎么看？",code:"箱子的密码，你知道吧？",kase:"把耳机盒打开",hate:"你恨她把你挤出公司吗？",press:"别绕了，芯片在哪？"}
+});
+Object.assign(T.en,{
+  hint:(n,c)=>(n===4&&c===2)?`You have everything. Go question 14C.`:`Tap a glowing spot to search it. Evidence <b>${n} / 4</b>  Leads <b>${c} / 2</b>`,
+  pins:{galley:"☕ Galley",crew:"🛎 Crew",bin:"🧳 Row 14 bin",mate:"💬 Seatmate",lena:"👩 Lena"},
+  steps:{
+    galley:["On top of the galley trash: a receipt. Black coffee for 14C at 02:05. He says he was asleep by midnight."],
+    crew:["“It was quiet after two. The only one I saw get up was the gentleman in 14C.” The attendant points at the panel behind her.","The crew panel log: 14C unbuckled from 02:09 to 02:13. Four full minutes."],
+    bin:["In the bin above row 14, Lena's black hard case lies open. The cutout in the foam is empty.","The combination lock is intact. No sign of forcing. Whoever took the chip knew the code."],
+    mate:["The old man in 14D pushes his sleep mask up and leans in: “That man held a little case on his lap all night.”","He slips you a note written on a napkin."],
+    lena:["“His name is Marcus. He was my cofounder. The board pushed him out last year.”","“He sued me last month. He says the Prism design is his.” She hands you the filing.","“The code on the case is the day we founded the company. Besides me, only he knows it.”"]},
+  clues:{c_lock:{t:"Lock not forced",d:"The case lock is intact: whoever took the chip knew the code"},c_code:{t:"Only two know the code",d:"The code is the founding date. Only Lena and Marcus know it"}},
+  gain:"EVIDENCE FOUND", gainClue:"LEAD FOUND", next:"Next", findOk:"Take it",
+  caseBoard:"Case board", evTitle:"Evidence", tlTitle:"Timeline", clueTitle:"Leads", unknown:"???  Not found yet", noClue:"No leads yet. Search the cabin.", grade:"rating",
+  tl:[["Last month","Hale sues Park, claiming the Prism design is his","filing"],["00:00","Lena confirms the chip is in the bin",null],["02:05","14C orders a black coffee in the galley","receipt"],["02:09–02:13","14C unbuckles and leaves his seat for four minutes","belt"],["All night","Headphone case on his lap, yet he wears earbuds","note"],["03:04","Lena finds the chip gone",null]],
+  chipQ:{sleep:"When did you fall asleep?",lena:"What's your history with Lena?",chip:"Did you take the chip?",coffee:"Black coffee, and then you slept?",four:"What did you do for four minutes?",jacket:"What's in the jacket?",lock:"The lock wasn't forced. Thoughts?",code:"You know the code, don't you?",kase:"Open the headphone case.",hate:"Do you hate her for pushing you out?",press:"Enough. Where is the chip?"}
+});
+/* Places on the cabin map (x, y in % of the map picture). Each gives evidence and/or leads after a short scene. */
 const SPOTS = [
-  {id:"galley",x:77,y:17,ev:"receipt",img:"e_receipt"},
-  {id:"bin",x:46,y:15,ev:"belt",img:"e_belt"},
-  {id:"mate",x:83,y:52,ev:"note",img:"mate"},
-  {id:"lena",x:24,y:63,ev:"filing",img:"lena"}
+  {id:"galley",x:77,y:17,gives:["receipt"],imgs:["e_receipt"]},
+  {id:"crew",x:73,y:31,gives:["belt"],imgs:["crew","e_belt"]},
+  {id:"bin",x:46,y:15,gives:["c_lock"],imgs:["bin","bin"]},
+  {id:"mate",x:83,y:52,gives:["note"],imgs:["mate","e_note"]},
+  {id:"lena",x:24,y:63,gives:["filing","c_code"],imgs:["lena","e_filing","lena"]}
 ];
 const SUS_PIN = {x:64,y:42};
-const EV_IMG = {receipt:"e_receipt",belt:"e_belt",note:"e_note",filing:"e_filing"};
+const EVIDS = ["receipt","belt","note","filing"], CLUES = ["c_lock","c_code"];
+const CHIP_RULES = [
+  ["press",()=>S.shown.has("note")&&S.shown.has("filing")],["kase",()=>S.shown.has("note")],["hate",()=>S.shown.has("filing")],
+  ["code",()=>S.found.has("c_code")],["lock",()=>S.found.has("c_lock")],["four",()=>S.shown.has("belt")],["jacket",()=>S.shown.has("belt")],
+  ["coffee",()=>S.shown.has("receipt")],["sleep",()=>true],["lena",()=>true],["chip",()=>true]
+];
+const EV_IMG = {receipt:"e_receipt",belt:"e_belt",note:"e_note",filing:"e_filing",c_lock:"bin",c_code:"lena"};
 
 function systemPrompt(L){
   return `You are Marcus Hale, 41, in seat 14C on red-eye Flight 0 from San Francisco to Tokyo. It is 3 a.m. An off-duty detective is questioning you in the back galley. Stay in character. Never say you are an AI.
@@ -457,7 +507,7 @@ const PARAMS = new URLSearchParams(location.search);
 let MOCK = PARAMS.has("mock");
 let lang = PARAMS.get("lang") || ((navigator.language||"").toLowerCase().startsWith("zh") ? "zh" : "en");
 const S = {
-  mode:"pending", model:"loading", modelName:"Edge0-35B", history:[], asked:0, shown:new Set(), found:new Set(),
+  mode:"pending", model:"loading", modelName:"Edge0-35B", history:[], asked:0, shown:new Set(), found:new Set(), seen:new Set(),
   stress:[], confessed:false, busy:false, opener:null, wentOnline:false, log:[], usedChips:new Set(),
   tokens:0, speeds:[], memNow:null, memPeak:0, phase:"title", probe:null, nativeNet:null, timer:null, lastDelta:0
 };
@@ -534,36 +584,69 @@ const Brain = {
 function installMock(){
   const R = {
     zh:{open:"这么晚把我叫过来，最好是有正事。我吃了安眠药，午夜就睡了。[[s=18]]",
-      receipt:"好吧，02:05 我是醒着，去后厨舱点了杯黑咖啡。但我没碰过行李架。[[s=36]]",
-      belt:"……我只是站起来，去行李架拿外套。*他把耳机盒往腿内侧挪了挪。*[[s=58]]",
-      note:"那位老先生眼神不好。*他擦了下额头* 耳机盒就是个耳机盒，跟这事没关系。[[s=76]]",
-      filing:"那是我和 Lena 之间的事，法院会判。这跟芯片丢了有什么关系？[[s=64]]",
-      both:"你们……你们凭什么翻我的东西。*他把耳机盒抱到胸前* 我没什么可说的。[[s=88]]",
+      receipt:"好吧，02:05 我是醒着，去后厨舱点了杯黑咖啡。但我没碰过行李架。",
+      belt:"……我只是站起来，去行李架拿外套。*他把耳机盒往腿内侧挪了挪。*",
+      note:"那位老先生眼神不好。*他擦了下额头* 耳机盒就是个耳机盒，跟这事没关系。",
+      filing:"那是我和 Lena 之间的事，法院会判。这跟芯片丢了有什么关系？",
+      both:"你们……你们凭什么翻我的东西。*他把耳机盒抱到胸前* 我没什么可说的。",
       confess:"……在耳机盒里。*他打开盒子，推到小桌板上* 那个设计本来就是我的，我只想拿去做鉴定，证明这一点。[[s=96]][[confess]]",
-      any:["我说过了，我一直在睡觉。[[s=+3]]","你可以去问空乘，我没什么好隐瞒的。[[s=+4]]","这个问题和丢东西有关系吗？*他看了一眼舷窗* [[s=+5]]"]},
+      after:"该说的我都说了。落地以后，让律师跟你们谈。[[s=90]][[confess]]",
+      topics:[
+        [/密码|成立/, st=>st.f("c_code")?["……公司成立那天。*他停了一下* 知道密码的人不止我一个，Lena 自己也知道。",12]:["什么密码？我不知道你在说什么。",4]],
+        [/锁|撬/, st=>["没被撬，说明是她自己忘了锁。别什么都往我身上想。",7]],
+        [/耳机|盒/, st=>st.s("note")?["这是私人物品，你没有权利让我打开。*他的手按在盒盖上*",10]:["耳机盒怎么了？长途飞行谁不带耳机。",4]],
+        [/外套|夹克|口袋/, st=>st.s("belt")?["外套口袋里只有登机牌和护照。你要看可以去翻。*他没有起身的意思*",6]:["我没动过外套。",2]],
+        [/四分钟|站|安全带|0?2[:：]09|起来|离开/, st=>st.s("belt")?["行李架塞得很满，找件外套花了点时间。四分钟很长吗？",8]:["我没离开过座位。",3]],
+        [/咖啡|0?2[:：]05|小票/, st=>st.s("receipt")?["药效没上来，睡不着才去要了杯咖啡。*他耸了耸肩* 这不犯法吧。",6]:["我不喝咖啡，尤其是半夜。",3]],
+        [/睡|安眠药|几点/, st=>st.s("receipt")?["我说的是午夜吃的药。药什么时候起效，不由我决定。",5]:["十二点整吃的药，之后的事我什么都不知道。",2]],
+        [/恨|挤出|赶出|董事会|公司/, st=>["恨？那家公司的核心是我一行一行写出来的。*他的声音第一次高了起来* 被赶走的人是我。",9]],
+        [/告|起诉|法院|官司|诉讼/, st=>["我走的是法律程序，这恰恰说明我不需要偷。",5]],
+        [/Lena|关系|合伙|认识/i, st=>["前合伙人。我们一起创办了公司，后来她觉得不需要我了。就这样。",4]],
+        [/芯片|拿|偷|Prism/i, st=>st.s("note")?["我……我没有理由拿它。*他避开了你的眼睛*",8]:["我连那个箱子放在哪都不知道。",3]],
+        [/行李架|箱子/, st=>["行李架是公用的，谁都可以开。你该去问问别人。",4]],
+        [/谁|别人|其他人/, st=>["半架飞机的人都从那条过道走过。为什么盯着我？",3]]],
+      any:[["我已经回答过了。",2],["你可以去问空乘，我没什么好隐瞒的。",3],["这个问题和丢东西有关系吗？*他看了一眼舷窗*",4],["我累了，侦探。能不能落地再说。",3]]},
     en:{open:"This had better be important. I took a sleeping pill at midnight and I was out.[[s=18]]",
-      receipt:"Fine. I was up at 2:05 for a black coffee. I never touched that bin.[[s=36]]",
-      belt:"I stood up to get my jacket from the bin. That's all. *He slides the headphone case closer to his leg.*[[s=58]]",
-      note:"The old man can barely see. *He wipes his forehead.* It's a headphone case. It has nothing to do with this.[[s=76]]",
-      filing:"That's between me and Lena, and a court will settle it. What does it have to do with a missing chip?[[s=64]]",
-      both:"You have no right to go through my things. *He pulls the case to his chest.* I have nothing more to say.[[s=88]]",
+      receipt:"Fine. I was up at 2:05 for a black coffee. I never touched that bin.",
+      belt:"I stood up to get my jacket from the bin. That's all. *He slides the headphone case closer to his leg.*",
+      note:"The old man can barely see. *He wipes his forehead.* It's a headphone case. It has nothing to do with this.",
+      filing:"That's between me and Lena, and a court will settle it. What does it have to do with a missing chip?",
+      both:"You have no right to go through my things. *He pulls the case to his chest.* I have nothing more to say.",
       confess:"...It's in the headphone case. *He opens it and pushes it across the tray.* The design was mine. I only wanted it examined to prove that.[[s=96]][[confess]]",
-      any:["I told you, I was asleep.[[s=+3]]","Ask the crew. I have nothing to hide.[[s=+4]]","What does that have to do with anything? *He glances at the window.* [[s=+5]]"]}
+      after:"I've said what I have to say. After we land, you can talk to my lawyer.[[s=90]][[confess]]",
+      topics:[
+        [/code|passcode|founding|combination/i, st=>st.f("c_code")?["...The day we founded the company. *He pauses.* I'm not the only one who knows it. Lena does too.",12]:["What code? I have no idea what you mean.",4]],
+        [/lock|forced/i, st=>["Not forced means she forgot to lock it. Don't hang everything on me.",7]],
+        [/headphone|earbud|case/i, st=>st.s("note")?["That's personal property. You have no right to make me open it. *His hand presses on the lid.*",10]:["What about it? Everyone brings headphones on a long flight.",4]],
+        [/jacket|pocket/i, st=>st.s("belt")?["Boarding pass and passport, that's all. Go look if you want. *He makes no move to get up.*",6]:["I never touched my jacket.",2]],
+        [/four minutes|stand|stood|belt|2:09|unbuckle|get up|leave/i, st=>st.s("belt")?["The bin was packed. Finding a jacket took a while. Is four minutes a long time?",8]:["I never left my seat.",3]],
+        [/coffee|2:05|receipt/i, st=>st.s("receipt")?["The pill hadn't kicked in, so I got a coffee. *He shrugs.* That's not a crime.",6]:["I don't drink coffee. Not at night.",3]],
+        [/sleep|asleep|pill|when did/i, st=>st.s("receipt")?["I said I took the pill at midnight. I don't decide when it works.",5]:["Pill at twelve sharp. I know nothing after that.",2]],
+        [/hate|pushed|board|company/i, st=>["Hate? I wrote the core of that company line by line. *His voice rises for the first time.* I'm the one who was thrown out.",9]],
+        [/sue|sued|court|lawsuit|filing/i, st=>["I went through the courts. That's exactly why I don't need to steal.",5]],
+        [/lena|history|cofounder|know her/i, st=>["Former cofounder. We built the company together, then she decided she didn't need me. That's it.",4]],
+        [/chip|take|took|steal|stole|prism/i, st=>st.s("note")?["I... I had no reason to take it. *He avoids your eyes.*",8]:["I don't even know where that case was.",3]],
+        [/bin|hard case|luggage/i, st=>["The bin is shared. Anyone can open it. Go ask someone else.",4]],
+        [/who|someone else|anyone else/i, st=>["Half the plane walked down that aisle. Why me?",3]]],
+      any:[["I already answered that.",2],["Ask the crew. I have nothing to hide.",3],["What does that have to do with anything? *He glances at the window.*",4],["I'm tired, detective. Can this wait until we land?",3]]}
   };
-  let n=0, last=18;
+  const EVS = {receipt:36,belt:58,note:76,filing:64,both:88};
+  let n=0, last=18, done=false;
   const delay = +(PARAMS.get("delay")||1400);
+  const st = {s:id=>S.shown.has(id), f:id=>S.found.has(id)};
   window.Edge0Native = {
     load(){ setTimeout(()=>Edge0Bridge.onStatus({state:"ready",model:"Edge0-35B"}),300); },
-    reset(){ n=0; last=18; },
+    reset(){ n=0; last=18; done=false; },
     generate(id, json){
       const msgs = JSON.parse(json).messages, u = msgs[msgs.length-1].content, r = R[lang];
       const both = S.shown.has("note") && S.shown.has("filing");
       let out;
       if (msgs.length<=2) out=r.open;
-      else if (/^\[/.test(u)){ const e=T[lang].ev.find(e=>u.includes(e.t)); out = (both && (e.id==="note"||e.id==="filing")) ? r.both : r[e.id]; }
-      else if (both) out=r.confess;
-      else out=r.any[n++%r.any.length];
-      out = out.replace(/\[\[s=\+(\d+)\]\]/,(m,d)=>`[[s=${Math.min(99,last+ +d)}]]`);
+      else if (done) out=r.after;
+      else if (/^\[/.test(u)){ const e=T[lang].ev.find(e=>u.includes(e.t))||{id:"receipt"}; const k=(both && (e.id==="note"||e.id==="filing")) ? "both" : e.id;
+        out=r[k]+`[[s=${Math.max(EVS[k],Math.min(92,last+6))}]]`; }
+      else if (both){ out=r.confess; done=true; }
+      else { const hit=r.topics.find(([re])=>re.test(u)); const [txt,d] = hit ? hit[1](st) : r.any[n++%r.any.length]; out=txt+`[[s=${Math.min(86,last+d)}]]`; }
       last = +(out.match(/s=(\d+)/)||[0,last])[1];
       const parts = out.match(/[\s\S]{1,3}/g); let i=0;
       setTimeout(function tick(){
@@ -651,15 +734,15 @@ function renderTitle(){
 function renderMap(){
   const w=$("mapwrap"); w.querySelectorAll(".pin").forEach(p=>p.remove());
   SPOTS.forEach(s=>{
-    const b=document.createElement("button"); b.type="button"; b.className="pin"+(S.found.has(s.ev)?" done":"");
+    const b=document.createElement("button"); b.type="button"; b.className="pin"+(S.seen.has(s.id)?" done":"");
     b.style.left=s.x+"%"; b.style.top=s.y+"%";
-    const l=document.createElement("b"); l.textContent=(S.found.has(s.ev)?"✓ ":"")+t("pins")[s.id]; b.append(l,document.createElement("i"));
+    const l=document.createElement("b"); l.textContent=(S.seen.has(s.id)?"✓ ":"")+t("pins")[s.id]; b.append(l,document.createElement("i"));
     b.addEventListener("click",()=>openFind(s)); w.appendChild(b);
   });
   const m=document.createElement("button"); m.type="button"; m.className="pin sus"; m.style.left=SUS_PIN.x+"%"; m.style.top=SUS_PIN.y+"%";
   const l=document.createElement("b"); l.textContent=t("susPin")(curStress()); m.append(l,document.createElement("i"));
   m.addEventListener("click",()=>goRoom()); w.appendChild(m);
-  $("mapHint").innerHTML=t("hint")(S.found.size);
+  $("mapHint").innerHTML=t("hint")(EVIDS.filter(i=>S.found.has(i)).length, CLUES.filter(i=>S.found.has(i)).length);
   const box=$("slots"); box.textContent="";
   t("ev").forEach(e=>{
     const got=S.found.has(e.id), d=document.createElement("div"); d.className="slot"+(got?" got":"");
@@ -684,9 +767,9 @@ function renderTickets(){
 }
 function renderChips(){
   const box=$("chips"); box.textContent="";
-  t("chips").forEach((c,i)=>{ if(S.usedChips.has(i)) return;
-    const b=document.createElement("button"); b.type="button"; b.textContent=c; b.disabled=S.busy||S.asked>=MAX_Q;
-    b.addEventListener("click",()=>{ S.usedChips.add(i); ask(c); }); box.appendChild(b); });
+  CHIP_RULES.forEach(([k,ok])=>{ if(S.usedChips.has(k) || !ok()) return;
+    const b=document.createElement("button"); b.type="button"; b.textContent=t("chipQ")[k]; b.disabled=S.busy||S.asked>=MAX_Q;
+    b.addEventListener("click",()=>{ S.usedChips.add(k); ask(t("chipQ")[k]); }); box.appendChild(b); });
 }
 function renderStress(){
   const v=curStress();
@@ -723,19 +806,43 @@ function show(id){
 function notice(title,body){ $("nTitle").textContent=title; $("nBody").innerHTML=body; show("notice"); }
 
 /* ---------- Cabin search ---------- */
-function openFind(s){
-  const e=ev(s.ev);
-  $("findImg").src=`img/${s.img}.jpg`; $("findText").textContent=t("find")[s.id];
-  $("gainImg").src=`img/${EV_IMG[s.ev]}.jpg`; $("gainT").textContent=e.t; $("gainD").textContent=e.d;
-  S.found.add(s.ev); $("find").classList.add("on");
+let FIND=null;
+function item(id){ return ev(id) || t("clues")[id]; }
+function gainCard(id){
+  const it=item(id), clue=CLUES.includes(id), d=document.createElement("div"); d.className="gain"+(clue?" clue":"");
+  const im=document.createElement("img"); im.src=`img/${EV_IMG[id]}.jpg`; im.alt="";
+  const box=document.createElement("div"), sm=document.createElement("small"), b=document.createElement("b"), sp=document.createElement("span");
+  sm.textContent=t(clue?"gainClue":"gain"); b.textContent=it.t; sp.textContent=it.d; box.append(sm,b,sp); d.append(im,box); return d;
 }
-function closeFind(){ $("find").classList.remove("on"); renderMap(); }
+function openFind(s){ FIND={s,i:0}; renderFind(); $("find").classList.add("on"); }
+function renderFind(){
+  const {s,i}=FIND, steps=t("steps")[s.id], last=i>=steps.length-1;
+  $("findImg").src=`img/${s.imgs[i]}.jpg`; $("findText").textContent=steps[i];
+  const g=$("gains"); g.textContent="";
+  if (last){ s.gives.forEach(id=>{ S.found.add(id); g.appendChild(gainCard(id)); }); S.seen.add(s.id); }
+  $("findOk").textContent=t(last?"findOk":"next");
+}
+function findNext(){ if(!FIND) return; if(FIND.i>=t("steps")[FIND.s.id].length-1){ $("find").classList.remove("on"); FIND=null; renderMap(); if(S.phase==="room") renderCompose(); } else { FIND.i++; renderFind(); } }
+function openBoard(){
+  const box=$("boardBody"); box.textContent="";
+  const h=x=>{ const e=document.createElement("div"); e.className="bh"; e.textContent=x; box.appendChild(e); };
+  h(t("tlTitle"));
+  t("tl").forEach(([when,what,need])=>{ const ok=!need||S.found.has(need), d=document.createElement("div"); d.className="tl"+(ok?"":" off");
+    const b=document.createElement("b"); b.textContent=when; const sp=document.createElement("span"); sp.textContent=ok?what:t("unknown"); d.append(b,sp); box.appendChild(d); });
+  const row=(id,tag)=>{ const it=item(id), d=document.createElement("div"); d.className="bitem"; const im=document.createElement("img"); im.src=`img/${EV_IMG[id]}.jpg`; im.alt="";
+    const w=document.createElement("div"), b=document.createElement("b"), sp=document.createElement("span"); b.textContent=it.t; sp.textContent=it.d; w.append(b,sp); d.append(im,w);
+    if(tag){ const e=document.createElement("em"); e.textContent=tag; d.appendChild(e); } box.appendChild(d); };
+  h(t("clueTitle")); const cs=CLUES.filter(i=>S.found.has(i));
+  if(!cs.length){ const e=document.createElement("div"); e.className="logline sys"; e.textContent=t("noClue"); box.appendChild(e); } cs.forEach(i=>row(i));
+  const es=EVIDS.filter(i=>S.found.has(i)); if(es.length){ h(t("evTitle")); es.forEach(i=>row(i,S.shown.has(i)?t("shown"):"")); }
+  $("boardSheet").classList.add("on");
+}
 function goRoom(){ show("room"); maybeOpen(); }
 
 /* ---------- Turns ---------- */
 function newGame(){
   S.history=[{role:"system",content:systemPrompt(t("lang"))}];
-  S.asked=0; S.shown=new Set(); S.found=new Set(); S.stress=[]; S.confessed=false; S.opener=null; S.log=[]; S.usedChips=new Set(); S.lastDelta=0;
+  S.asked=0; S.shown=new Set(); S.found=new Set(); S.seen=new Set(); S.stress=[]; S.confessed=false; S.opener=null; S.log=[]; S.usedChips=new Set(); S.lastDelta=0;
   S.tokens=0; S.speeds=[]; S.wentOnline=!isOffline();
   $("meLine").textContent=""; $("bubbleText").textContent=""; $("bubbleMeta").textContent=""; renderStress();
 }
@@ -826,7 +933,8 @@ function verdict(w,y){
   $("vImg").src = right ? "img/end_win.jpg" : "img/end_lose.jpg";
   $("vTitle").textContent=title; $("vTitle").className="v-title"+(right?" win":"");
   $("vTruth").textContent=t("truth");
-  const stats=[[String(S.asked),t("sQ")],[S.confessed?t("yes"):t("no"),t("sConf")]];
+  const grade = !right ? "D" : !S.confessed ? "B" : S.asked<=8 ? "S" : "A";
+  const stats=[[grade,t("grade"),true],[String(S.asked),t("sQ")],[S.confessed?t("yes"):t("no"),t("sConf")]];
   if (S.mode==="native" && !MOCK){
     const avg=S.speeds.length?(S.speeds.reduce((a,b)=>a+b,0)/S.speeds.length).toFixed(1):"–";
     stats.push([S.wentOnline?t("netMixed"):t("netOff"),t("sNet")],[String(S.tokens),t("sTok")],[avg,t("sSpeed")],[gb(S.memPeak),t("sMem")],["$0.00",t("sCost"),true]);
@@ -844,7 +952,9 @@ $("anywayBtn").addEventListener("click",()=>{ newGame(); show("brief"); maybeOpe
 $("startBtn").addEventListener("click",()=>{ show("map"); maybeOpen(); });
 $("toRoom").addEventListener("click",goRoom);
 $("backMap").addEventListener("click",()=>show("map"));
-$("findOk").addEventListener("click",closeFind);
+$("findOk").addEventListener("click",findNext);
+$("boardMap").addEventListener("click",openBoard); $("boardRoom").addEventListener("click",openBoard);
+$("boardClose").addEventListener("click",()=>$("boardSheet").classList.remove("on"));
 $("compose").addEventListener("submit",e=>{ e.preventDefault(); const v=$("q").value.trim(); if(!v) return; $("q").value=""; $("q").blur(); ask(v); });
 $("callBtn").addEventListener("click",openSheet);
 $("backBtn").addEventListener("click",closeSheet);
@@ -854,7 +964,7 @@ $("accuse").addEventListener("submit",e=>{ e.preventDefault(); const w=document.
 $("againBtn").addEventListener("click",()=>{ Brain.reset(); show("title"); renderTitle(); });
 addEventListener("online",()=>{ probeNet(); netChanged(); }); addEventListener("offline",()=>{ S.probe=false; netChanged(); });
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden) probeNet(); });
-["m2","m3","m4","m5","map","mate","e_receipt","e_belt","e_note","e_filing","end_win","end_lose"].forEach(n=>{ const i=new Image(); i.src=`img/${n}.jpg`; });
+["m2","m3","m4","m5","map","mate","crew","bin","e_receipt","e_belt","e_note","e_filing","end_win","end_lose"].forEach(n=>{ const i=new Image(); i.src=`img/${n}.jpg`; });
 
 renderTexts(); renderStress(); renderAll();
 Brain.init();
